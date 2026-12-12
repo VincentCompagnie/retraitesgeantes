@@ -1,0 +1,73 @@
+@import "@fontsource/anton/latin-400.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+@import "@fontsource/barlow-condensed/latin-800.css";
+@import "@fontsource/barlow/latin-600.css";
+@import "@fontsource/barlow/latin-800.css";
+:root{--ink:#071a25;--paper:#fff9e9;--gold:#ffca23;--red:#f43325;--font:'Barlow Condensed',Impact,sans-serif;--title:'Anton',Impact,sans-serif;color:var(--paper);font:600 16px Barlow,sans-serif;background:#061722;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+body{position:fixed;inset:0;overflow:hidden}
+body,button{overscroll-behavior:none}
+button{color:inherit;border:0;background:none;margin:0;padding:0;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;transition:color .14s,transform .15s,background-color .15s,filter .15s;touch-action:manipulation}
+button:active{scale:.95}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}
+button:disabled{opacity:.52;cursor:default}
+a{color:var(--gold)}
+svg{width:1.2em;height:1.2em;flex-shrink:0}
+[hidden]{display:none!important}
+#world,#home,.art,#hud,#veil{position:absolute;inset:0}
+#home{isolation:isolate;overflow:hidden;--margin:clamp(18px,3vw,60px);--edge:clamp(15px,3.8vh,64px)}
+.art{z-index:-1;background:linear-gradient(90deg,rgba(0,14,24,.36),rgba(1,14,20,.14) 34%,transparent 53%),linear-gradient(0deg,#02121d91,transparent 17%),url('/affiche.webp') 50% 43%/cover}
+.brand{position:absolute;left:var(--margin);top:var(--edge);text-transform:uppercase;display:flex;align-items:center;gap:.45em;font:800 clamp(16px,min(2.16vh,1.56vw),34px)/.93 var(--font);letter-spacing:.045em;transform:skew(-5deg);text-shadow:1px 2px 3px #0007}
+.brand strong{letter-spacing:.01em}
+.brand svg{height:2.55em;width:2.55em}
+#system{position:absolute;right:max(3vw,env(safe-area-inset-right));top:max(3.8vh,env(safe-area-inset-top));display:flex;gap:12px;z-index:5}
+.round{width:clamp(43px,5.55vh,66px);aspect-ratio:1;border-radius:50%;border:1.5px solid #fff9ef87;background:#061622df;box-shadow:0 2px 5px #071a2522;backdrop-filter:blur(8px)}
+.round svg{width:51%;height:51%;stroke-width:2.2}
+.start{width:min(39vw,66vh);top:49%;left:5.25%;position:absolute;transform:translateY(-49%)}
+h1{transform:rotate(-5.4deg);filter:drop-shadow(-3px 7px 1px #0108119c);margin:0 0 7.3% -2%}
+h1 img{display:block;width:100%}
+nav{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,1.56vh,25px);padding-left:2%}
+.paint{width:64%;aspect-ratio:4;position:relative;isolation:isolate;transform:rotate(-2.2deg);text-transform:uppercase;font:400 clamp(24px,min(2.65vw,4.6vh),65px)/1 var(--title);letter-spacing:.035em;text-shadow:0 2px 0 #9c0e0e61;gap:.48em;filter:drop-shadow(0 5px 0 #590c0fb5) drop-shadow(0 3px 6px #0005);margin:0 0 2.2% -2%}
+.paint:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(165deg,#ff4a26,#ed241c 67%,#d91512);mask:url('/brush.svg') center/100% 100%}
+.paint svg{width:.82em;fill:currentColor;stroke-width:2.5}
+.text-btn{gap:.65em;font:700 clamp(18px,min(1.7vw,2.95vh),40px)/1.07 var(--font);letter-spacing:.025em;text-transform:uppercase;filter:drop-shadow(0 2px 3px #010c14);padding:4px 0;text-shadow:0 1px 3px #000}
+.text-btn svg{width:1.25em;height:1.17em;stroke-width:2.4}
+.minor{position:absolute;bottom:var(--edge);left:var(--margin);gap:.57em;color:#fffbefdc;font:600 clamp(14px,1.68vh,22px) Barlow,sans-serif;text-shadow:0 1px 3px #000;background:#071a2550;border-radius:4px;padding:4px}
+@media (hover:hover){
+  .round:hover{color:var(--ink);background:var(--gold);border-color:var(--gold);transform:scale(1.08)}
+  .paint:hover{transform:rotate(-1deg) scale(1.05);filter:brightness(1.11) drop-shadow(0 5px 0 #880a0f)}
+  .text-btn:hover,.minor:hover{color:var(--gold);transform:translateX(6px)}
+}
+@media(min-aspect-ratio:21/10){
+  .art{background-position:50% 35%}
+  .start{left:10%}
+}
+@media(max-aspect-ratio:4/3){
+  .art{background-position:59% 50%}
+  .start{width:min(47vw,65vh);left:4%}
+  .art:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#021420ab,transparent 52%)}
+}
+@media(max-aspect-ratio:9/10){
+  .art{background:linear-gradient(0deg,#041521 32%,#041521a6 39%,transparent 58%),url('/affiche.webp') 78% top/auto 68% no-repeat;background-color:#041521}
+  .art:after{background:linear-gradient(#0014219e,transparent 16%)}
+  .start{top:auto;bottom:9%;left:50%;width:min(79vw,47vh);transform:translateX(-50%)}
+  .brand{top:2.7vh;left:5vw;font-size:15px}
+  #system{top:2.7vh;right:5vw;gap:8px}
+  .round{width:41px}
+  .minor{bottom:2.3vh;left:50%;transform:translateX(-50%)!important;white-space:nowrap}
+  h1{margin-bottom:5%}
+  nav{align-items:center;gap:1.2vh;padding:0}
+  .paint{width:74%;font-size:min(7vw,4.3vh)}
+  .text-btn{font-size:clamp(17px,2.48vh,26px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .start{width:61vh;left:6%;top:51%}
+ .brand{font-size:12px;top:3vh}
+ .round{width:34px}
+ .minor{font-size:11px;bottom:2vh}
+ .paint{font-size:4.7vh;margin-bottom:0}
+ .text-btn{font-size:max(13px,3.3vh);padding:2px}
+ h1{margin-bottom:4%}
+ nav{gap:1vh}
+}

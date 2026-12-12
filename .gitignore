@@ -1,0 +1,7 @@
+dist
+node_modules
+*.blend1
+*.zip
+*.bundle
+.env*
+.DS_Store

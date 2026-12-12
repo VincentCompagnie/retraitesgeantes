@@ -1,0 +1,4 @@
+import {createIcons, Volume2, VolumeX, Maximize, Minimize, Play, Grid3x3, Gamepad2, Info, X, Pause, Bike, Mail, Landmark, Zap, Heart, ArrowLeft, ArrowRight, MoveLeft, MoveRight, Check, Coffee, Megaphone, Tickets, BellRing, Trophy, Coins, RotateCcw, Home, ArrowUp, ChevronRight, Flag, FastForward, CircleHelp, Gauge, Shield, MapPin, TriangleAlert, Star, Users, HandCoins, Timer, Hand, Hourglass, CircleDollarSign} from 'lucide'
+const icons = {Volume2,VolumeX,Maximize,Minimize,Play,Grid3x3,Gamepad2,Info,X,Pause,Bike,Mail,Landmark,Zap,Heart,ArrowLeft,ArrowRight,MoveLeft,MoveRight,Check,Coffee,Megaphone,Tickets,BellRing,Trophy,Coins,RotateCcw,Home,ArrowUp,ChevronRight,Flag,FastForward,CircleHelp,Gauge,Shield,MapPin,TriangleAlert,Star,Users,HandCoins,Timer,Hand,Hourglass,CircleDollarSign}
+export const refreshIcons=()=>createIcons({icons,attrs:{'aria-hidden':'true'}})
+export const icon=name=>'<i data-lucide="'+name+'"></i>'

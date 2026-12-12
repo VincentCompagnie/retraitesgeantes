@@ -1,0 +1,21 @@
+Retraites géantes • Musique et voix
+
+Partition originale, arrangements et bruitages de synthèse créés pour le jeu.
+
+Les répliques du bingo ont été synthétisées hors ligne avec Piper.
+Les deux voix sont modulées, égalisées et mixées pour le jeu.
+
+Voix féminine • fr_FR-siwis-medium
+https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium
+Junichi Yamagishi, Pierre-Edouard Honnet, Philip Garner et Alexandros Lazaridis.
+The SIWIS French Speech Synthesis Database, University of Edinburgh, 2017.
+https://hdl.handle.net/10283/2353
+Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/deed.fr
+
+Voix masculine • fr_FR-gilles-low
+https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/gilles/low
+French Single Speaker Speech Dataset, Bryan Park.
+https://www.kaggle.com/datasets/bryanpark/french-single-speaker-speech-dataset
+Creative Commons CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/deed.fr
