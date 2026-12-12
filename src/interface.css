@@ -1,0 +1,90 @@
+/* Campaign, accessibility and photo controls. */
+.embers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.embers i{position:absolute;opacity:0;background:#ffca53;width:2px;height:7px;box-shadow:0 0 7px 1px #ff852feb;border-radius:90% 30%;animation:sparks 7s ease-in-out infinite}
+.embers i:nth-child(3n){height:3px;background:#fff2b0}
+@keyframes sparks{0%{opacity:0;transform:translate(0,0) rotate(60deg)}15%{opacity:.83}63%{opacity:0}100%{opacity:0;transform:translate(9vw,-24vh) rotate(140deg)}}
+#home.has-save .start{width:min(38vw,61vh)}
+#continue{color:var(--gold)}
+.playing #settings,.photograph #system,.photograph #hud,.padRules{display:none}
+.using-pad .padRules{display:block;color:var(--gold)}
+.using-pad .mobileRules,.using-pad .desktopRules{display:none}
+.using-pad :focus:is(button,input,a){outline:3px solid white;outline-offset:4px;box-shadow:0 0 22px #ffc629b3;z-index:3}
+#panel.mission{width:min(660px,92vw);--side:clamp(20px,4.2vh,36px);padding:0 var(--side) min(3.2vh,29px);overflow-x:hidden}
+.banner{position:relative;display:flex;flex-direction:column;justify-content:flex-end;isolation:isolate;margin:0 calc(-1 * var(--side));padding:var(--side);padding-bottom:0;aspect-ratio:3.14;min-height:140px;background:#061823;overflow:hidden}
+.banner::before,.itinerary::before{content:'';position:absolute;inset:0;z-index:-1;background-image:linear-gradient(0deg,#0f2633 1%,#0a1a2990 28%,transparent 72%),url('/chapitres.webp');background-size:100% 100%,100% auto;background-position:50% 50%,center var(--crop,0.5%)}
+.place1{--crop:50%}.place2{--crop:99.55%}
+.banner h2{text-shadow:0 3px 4px #041422;margin-bottom:12px}
+.banner .kicker{text-shadow:0 2px 3px #041422}
+.mission .dismiss{z-index:3;background:#061724da;border:1px solid #fff9}
+.missionInfo{padding:.69em 0;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;font:700 clamp(16px,2.1vh,21px) var(--font);border-bottom:1px solid #cfe7ed35}
+.missionInfo span,.itinerary small{display:flex;align-items:center;gap:6px}
+.missionInfo svg,.itinerary svg{color:var(--gold)}
+.mission .dispatch{margin:14px 0;padding:13px 15px}
+.mission .portrait{width:74px}
+.mission .actions:not(:empty){margin-top:17px}
+.perfectText{color:#47ecd8}
+.mission .link{font-size:1.04em}
+#panel.routes{width:min(625px,92vw)}
+.itineraries{display:grid;gap:13px}
+.itinerary{width:100%;isolation:isolate;position:relative;overflow:hidden;border:1px solid #7e9caa78;justify-content:space-between;text-align:left;min-height:clamp(105px,15vh,160px);font:400 clamp(22px,3.35vh,36px) var(--title);line-height:1.14;border-radius:6px;padding:.7em;text-transform:uppercase;text-shadow:1px 2px 3px #000b}
+.itinerary:before{background-image:linear-gradient(90deg,rgba(0,12,24,.97),#061a2b48 63%,#03111fd9),url('/chapitres.webp');background-size:100% 100%,100% 335%}
+.itinerary:hover,.choiceRow button:hover{border-color:var(--gold)}
+.itinerary small{margin-bottom:5px;font:700 clamp(14px,1.96vh,18px) var(--font);color:var(--gold);letter-spacing:.045em}
+.itinerary>span:last-child small{color:white;display:block;text-align:right;white-space:nowrap;margin:5px 0 0}
+.rating{display:flex;gap:3px}
+.rating svg{display:block;width:.88em;height:.88em;color:#d4e5e3;fill:#0a1c30}
+.rating .lit svg{color:#ffe067;fill:var(--gold);filter:drop-shadow(0 1px 4px #fa923566)}
+.debrief .rating{font-size:1.9em;gap:.45em;justify-content:center}
+.debrief .rating b:nth-child(2){transform:translateY(-4px) scale(1.12)}
+.debrief h2,.debrief .kicker{text-align:center;padding:0}
+.debrief .fine{margin-top:6px}
+.debrief .report{max-height:22vh}
+.choiceRow{display:flex;gap:5px;font:700 1.18em var(--font)}
+.choiceRow button{flex:1;background:#0003;border-radius:4px;border:1px solid #fff3;padding:.5em 0}
+.choiceRow [aria-pressed=true]{background:var(--gold);color:var(--ink)}
+#preset{min-height:2.9em;margin:10px 0}
+.mixer,.toggles{border-top:1px solid #ffffff25;padding:12px 0;display:grid;gap:8px}
+.mixer label,.toggles label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:35px}
+.mixer output{width:3.7em;font-variant-numeric:tabular-nums;text-align:right;color:var(--gold)}
+.mixer input{margin-left:auto;width:36%}
+input{cursor:pointer;accent-color:var(--gold)}
+.toggles input{width:22px;height:22px}
+#photo{position:fixed;inset:0;touch-action:none;cursor:grab}
+#photo:active{cursor:grabbing}
+#photo>span{display:block;position:absolute;left:50%;transform:translate(-50%,0);top:4%;font:700 clamp(16px,2.3vh,24px) var(--font);background:var(--ink);border-radius:4px;padding:.4em .8em;white-space:nowrap;pointer-events:none}
+.photoControls{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
+.photoControls>div{display:flex;gap:4px}
+.photoControls button{gap:7px;padding:.73em .91em;border-radius:6px;background:#061722e6;border:1px solid #fff5;font:700 clamp(16px,2.4vh,24px) var(--font);text-transform:uppercase}
+.photoControls #capture{background:var(--red)}
+.photoControls button:hover{color:var(--gold)}
+.still .embers,.still .rush{display:none}
+.still *, .still *:before,.still *:after{animation:none!important;transition:none!important}
+@media(min-aspect-ratio:901/1000) and (max-aspect-ratio:4/3){
+ #home.has-save .start{width:min(47vw,58vh)}
+}
+@media(max-aspect-ratio:9/10){
+ #home.has-save .start{width:min(75vw,44vh)}
+}
+@media(max-width:560px){
+ #panel.mission{--side:17px}
+ .banner:before{background-size:100% 100%,auto 305%}
+ .missionInfo{font-size:14px;gap:7px}
+ .missionInfo span{gap:4px}
+ .missionInfo svg{width:1em}
+ .mission .portrait{width:60px}
+ .itinerary{gap:10px;min-height:108px;padding:.56em;font-size:21px}
+ .itinerary small{font-size:13px}
+ .mixer label,.toggles label{font-size:15px}
+ .mixer input{width:27%}
+ .photoControls{gap:5px}
+ .photoControls button{padding:.65em .59em;font-size:14px}
+ .photoControls>div{gap:2px}
+ .rating svg{width:.82em;height:.82em}
+}
+@media(max-height:700px) and (min-aspect-ratio:1/1){
+ .banner{aspect-ratio:4.7;min-height:91px}
+ .mission .dispatch{margin:8px 0;padding:8px 11px}
+ .mission .portrait{width:60px}
+ .mission .actions:not(:empty){margin-top:12px}
+ .mission .cta{padding:9px}
+}

@@ -1,249 +1,326 @@
-// All assets, including both French voices, are local. Rendering the score
-// offline keeps the main thread free for animation on mobile.
+// Music, voices and foley are rendered locally. The real-time graph only has
+// to move the sound sources and mix the layers, even during a crowded wave.
 const base = './sounds/'
-const busLevel = { menu: 0.42, ride: 0.53, defense: 0.54 }
+const busLevel = {menu:.42, ride:.53, defense:.54}
+const routes = ['ride','ride-rain','ride-snow']
+const skies = ['sun','rain','snow']
+const wheels = ['motor','cassette','tyres','wind']
+const interval = {pulse:.13,coffee:.16,bingo:.18,radio:.2,brake:.6,horn:.64,near:.32,pass:.4}
+const unit = v=>Math.max(0,Math.min(1,Number(v)||0))
+const signed = v=>Math.max(-1,Math.min(1,Number(v)||0))
+const set = (p,v,t,lag=.055)=>p.setTargetAtTime(v,t,lag)
+
+function bus(context,destination,level=1) {
+  const node=context.createGain()
+  node.gain.value=level
+  node.connect(destination)
+  return node
+}
 
 export class AudioGame {
   constructor() {
-    this.mode = 'off'
-    this.buffers = new Map()
-    this.last = {}
-    this.nextVoice = 0
-    this.muted = this.paused = false
+    this.mode='off'
+    this.region=0
+    this.mixLevels={music:1,sfx:1,voices:1}
+    this.buffers=new Map()
+    this.last={}
+    this.nextVoice=0
+    this.muted=this.paused=false
   }
 
   unlock() {
-    const Context = window.AudioContext || window.webkitAudioContext
+    const Context=window.AudioContext||window.webkitAudioContext
     if (!Context || this.paused) return
     if (!this.ctx) {
-      try { this.ctx = new Context({latencyHint: 'interactive'}) }
-      catch { return }
-      const c = this.ctx
-      this.master = c.createGain()
-      this.master.gain.value = this.muted ? 0 : .82
-      this.master.connect(c.destination)
-      this.score = c.createGain()
-      this.score.connect(this.master)
-      this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate)
-      const n = this.noise.getChannelData(0)
-      for (let i=0; i<n.length; i++) n[i] = Math.random()*2 - 1
-      this.loadMusic()
-      fetch(base+'voix.json').then(r=>r.json()).then(cues=>{this.cues=cues}).catch(()=>{})
-      this.load('voix').then(buf=>{this.voices=buf})
+      try {this.ctx=new Context({latencyHint:'interactive'})}
+      catch {return}
+      const c=this.ctx
+      // On phones, avoid expanding the mostly 24/32 kHz assets to the
+      // hardware mix rate until playback. The offline context only decodes.
+      if ((navigator.deviceMemory<=4 || matchMedia('(pointer:coarse)').matches || c.sampleRate>48000)
+          && window.OfflineAudioContext) {
+        try { this.decoder=new OfflineAudioContext(2,1,32000) }
+        catch { this.decoder=null }
+      }
+      // A soft knee catches overlapping tower hits, without pumping the
+      // voice or boosting quiet passages.
+      const ceiling=c.createWaveShaper()
+      ceiling.curve=Float32Array.from({length:4097},(_,i)=>{
+        const x=i/2048-1
+        return Math.abs(x)<.68 ? x : Math.sign(x)*(.68+.28*Math.tanh((Math.abs(x)-.68)/.28))
+      })
+      ceiling.connect(c.destination)
+      this.master=bus(c,ceiling,this.muted ? 0 : .82)
+      this.channels={}
+      for (const [k,v] of Object.entries(this.mixLevels)) this.channels[k]=bus(c,this.master,v)
+      this.score=bus(c,this.channels.music)
+      this.outdoors=bus(c,this.channels.sfx)
+      this.loadBank('effects').then(([b,t])=>{this.effects=b;this.sounds=t})
+      this.loadBank('voix').then(([b,t])=>{this.voices=b;this.cues=t})
+      this.beginScene()
     }
-    if (this.ctx.state!=='running') this.ctx.resume().catch(()=>{})
+    if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{})
   }
 
   load(name) {
     if (!this.buffers.has(name)) {
-      const promise = fetch(base+name+'.mp3')
-        .then(r=>r.arrayBuffer()).then(raw=>this.ctx.decodeAudioData(raw))
-        .catch(()=>{this.buffers.delete(name); return null})
+      const promise=fetch(base+name+'.mp3')
+        .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
+        .then(raw=>this.decoder
+          ? this.decoder.decodeAudioData(raw.slice(0)).catch(()=>this.ctx.decodeAudioData(raw))
+          : this.ctx.decodeAudioData(raw))
+        .catch(()=>{
+          if(this.buffers.get(name)===promise)this.buffers.delete(name)
+          return null
+        })
       this.buffers.set(name,promise)
     }
     return this.buffers.get(name)
   }
 
-  music(mode) {
-    if (this.mode === mode) return
-    this.mode = mode
-    this.loadMusic()
+  loadBank(name) {
+    const times=fetch(base+name+'.json').then(r=>r.json()).catch(()=>null)
+    return Promise.all([this.load(name),times])
   }
 
-  async loadMusic() {
-    const c = this.ctx, mode = this.mode
-    if (!c) return
-    if (this.track) {
-      this.track.envelope.gain.setTargetAtTime(0,c.currentTime,.065)
-      this.track.player.stop(c.currentTime+.4)
-      this.track = null
+  mix(levels={}) {
+    for(const k of Object.keys(this.mixLevels)) {
+      if(levels[k]===undefined)continue
+      const value=unit(levels[k])
+      this.mixLevels[k]=value
+      if(!this.ctx)continue
+      const gain=this.channels[k].gain
+      gain.cancelScheduledValues(this.ctx.currentTime)
+      if(value===0)gain.value=0
+      else set(gain,value,this.ctx.currentTime,.012)
+      if(k==='voices' && (value===0 || this.utterance))this.stopVoice()
     }
-    if (!busLevel[mode]) return
-    const buffer = await this.load(mode)
-    if (!buffer || this.mode !== mode || this.track) return
-    const player = c.createBufferSource(), envelope = c.createGain()
-    player.buffer = buffer
-    player.loop = true
-    player.connect(envelope).connect(this.score)
-    envelope.gain.value = 0
-    envelope.gain.linearRampToValueAtTime(busLevel[mode],c.currentTime+.15)
-    player.start()
-    this.track = {player,envelope}
   }
 
   mute(on) {
-    this.muted = on
-    if (!this.ctx) return
-    this.master.gain.value = on ? 0 : .82
-    if (on) this.stopVoice()
+    this.muted=on
+    if(!this.ctx)return
+    this.master.gain.value=on ? 0 : .82
+    if(on)this.stopVoice()
   }
 
   pause(on) {
-    this.paused = on
-    if (!this.ctx) return
-    if (on) {
+    this.paused=on
+    if(!this.ctx)return
+    if(on){
       this.stopVoice()
       this.ctx.suspend().catch(()=>{})
+    } else this.ctx.resume().catch(()=>{})
+  }
+
+  level(n) {this.region=Math.max(0,Math.min(2,Math.trunc(n)||0))}
+
+  music(mode) {
+    if(this.mode===mode && this.scene?.region===this.region)return
+    this.mode=mode
+    if(this.ctx)this.beginScene()
+  }
+
+  beginScene() {
+    const c=this.ctx,mode=this.mode,region=this.region
+    const now=c.currentTime
+    this.stopVoice()
+    for(const layer of Object.values(this.scene?.layers||{})){
+      layer.envelope.gain.cancelScheduledValues(now)
+      set(layer.envelope.gain,0,now,.057)
+      layer.player.stop(now+.36)
     }
-    else this.ctx.resume().catch(()=>{})
+    this.last={}
+    const scene=this.scene={mode,region,layers:{},heat:0,speed:0,elapsed:0,chain:0}
+    this.track=null
+    const ride=mode==='ride',defense=mode==='defense'
+    const theme=ride?routes[region]:mode
+    const keep=new Set(['voix','effects',theme])
+    if(ride||defense)keep.add('market').add(skies[region])
+    if(ride){keep.add('dispatch-'+region);wheels.forEach(k=>keep.add(k))}
+    if(defense)keep.add('tension')
+    // Keep only this scene's decoded audio. A full campaign should not retain
+    // all six scores, three sets of weather and the four bicycle loops.
+    for(const k of this.buffers.keys())if(!keep.has(k))this.buffers.delete(k)
+    if(!busLevel[mode])return
+
+    const themeReady=this.layer(scene,theme,this.score,busLevel[mode])
+    themeReady.then(track=>{if(scene===this.scene)this.track=track})
+    if(!ride&&!defense)return
+    this.layer(scene,'market',this.outdoors,ride ? .076 : .117)
+    this.layer(scene,skies[region],this.outdoors,[.109,.158,.131][region])
+    if(ride){
+      for(const source of wheels)this.layer(scene,source,this.outdoors,0,true)
+      this.load('dispatch-'+region).then(buffer=>{
+        if(!buffer||this.scene!==scene||c.currentTime-now>1.3||!this.canSpeak())return
+        this.dialogue(buffer,0,buffer.duration,1,.6,true)
+      })
+    } else {
+      // The late-wave stem joins at the precise sample of the march, even
+      // when the second download arrives a few measures later.
+      this.load('tension')
+      themeReady.then(track=>{
+        if(track && scene===this.scene)this.layer(scene,'tension',this.score,0,false,track.start)
+      })
+    }
+  }
+
+  async layer(scene,name,destination,gain,steer=false,sync=null) {
+    const buffer=await this.load(name)
+    if(!buffer||this.scene!==scene)return null
+    const c=this.ctx, start=c.currentTime+.012
+    const player=c.createBufferSource(), envelope=bus(c,destination,0)
+    const pan=steer&&c.createStereoPanner ? c.createStereoPanner() : null
+    player.buffer=buffer
+    player.loop=true
+    if(pan)player.connect(pan).connect(envelope)
+    else player.connect(envelope)
+    const layer=scene.layers[name]={player,envelope,pan,start}
+    player.start(start,sync===null?0:(start-sync)%buffer.duration)
+    set(envelope.gain,gain,c.currentTime,.09)
+    if(scene.mode==='defense')this.balanceWave(scene,c.currentTime)
+    return layer
+  }
+
+  balanceWave(scene,now) {
+    const {defense,tension,market}=scene.layers, v=scene.heat
+    if(defense)set(defense.envelope.gain,busLevel.defense*(1-.18*v),now,.3)
+    if(tension)set(tension.envelope.gain,.364*v,now,.22)
+    if(market)set(market.envelope.gain,.113+.091*v,now,.45)
+  }
+
+  intensity(value) {
+    const s=this.scene,v=unit(value)
+    if(s?.mode!=='defense'||Math.abs(s.heat-v)<.006)return
+    s.heat=v
+    this.balanceWave(s,this.ctx.currentTime)
+  }
+
+  ride(dt,speed,steer,boost) {
+    const s=this.scene
+    if(s?.mode!=='ride'||this.paused)return
+    // Limit parameter traffic on fast displays. Interpolate on the audio
+    // clock, so a stuttering video frame never produces a pitch step.
+    s.elapsed+=Math.max(.001,dt||0)
+    if(s.elapsed<.035)return
+    const now=this.ctx.currentTime,v=unit(speed/13.5), turn=signed(steer)
+    const coast=unit((s.speed-speed)/s.elapsed/9), force=unit((speed-s.speed)/s.elapsed/8)
+    s.speed=speed
+    s.elapsed=0
+    const turbo=boost?1:0
+    const drive=(key,rate,vol,pan)=>{
+      const layer=s.layers[key]
+      if(!layer)return
+      set(layer.player.playbackRate,rate,now,.078)
+      set(layer.envelope.gain,vol,now,.076)
+      if(layer.pan)set(layer.pan.pan,pan,now,.081)
+    }
+    drive('motor',.43+1.12*v+.045*turbo,v*(.099+.052*turbo+.03*force)*(1-.69*coast),turn*.15)
+    drive('cassette',.24+1.42*v,v*(.052+.14*coast),.21+turn*.12)
+    drive('tyres',.43+v,v*(.157+.078*Math.abs(turn)+.084*coast),turn*.27)
+    drive('wind',.59+.69*v,v*(.059+.119*v+.064*turbo),-turn*.44)
   }
 
   stopVoice() {
-    if (this.utterance) window.speechSynthesis?.cancel()
-    this.utterance = null
+    if(this.utterance)window.speechSynthesis?.cancel()
+    this.utterance=null
     this.voice?.stop()
-    this.voice = null
-    this.nextVoice = 0
-    if (this.score) {
-      this.score.gain.cancelScheduledValues(this.ctx.currentTime)
-      this.score.gain.value = 1
+    this.voice=null
+    this.nextVoice=0
+    if(this.ctx)for(const node of [this.score,this.outdoors]){
+      node.gain.cancelScheduledValues(this.ctx.currentTime)
+      node.gain.setValueAtTime(1,this.ctx.currentTime)
     }
+  }
+
+  canSpeak(){
+    return this.ctx && !this.muted && !this.paused && this.mixLevels.voices>0 &&
+      this.ctx.currentTime>=this.nextVoice
+  }
+
+  duck(duration) {
+    const now=this.ctx.currentTime
+    this.nextVoice=now+duration+.17
+    for(const node of [this.score,this.outdoors]){
+      node.gain.cancelScheduledValues(now)
+      set(node.gain,node===this.score ? .42 : .51,now,.036)
+      set(node.gain,1,now+duration,.124)
+    }
+  }
+
+  dialogue(buffer,offset,length,rate,volume=1,dispatch=false){
+    const c=this.ctx,player=c.createBufferSource()
+    player.buffer=buffer
+    player.connect(bus(c,this.channels.voices,volume))
+    player.playbackRate.value=rate
+    player.start(c.currentTime,offset,length)
+    this.voice=player
+    player.onended=()=>{if(this.voice===player)this.voice=null}
+    this.duck(length/rate)
+    if(dispatch)this.nextVoice=0 // The first resident always takes priority.
   }
 
   speak(text,variant=0) {
-    const c = this.ctx
-    if (!c || this.muted || this.paused || c.currentTime<this.nextVoice || !text) return
-    const index = Math.abs(Math.round(variant))%2 || 0
-    const cue = this.cues?.[text.replace(/[ !?.]+$/u,'')]?.[index]
-    const now = c.currentTime
-    let duration
-    if (cue && this.voices) {
-      const player = c.createBufferSource()
-      player.buffer = this.voices
-      player.connect(this.master)
-      player.playbackRate.value = 1 + .03*Math.sin(variant*2.7 + now)
-      duration = cue[1] / player.playbackRate.value
-      player.start(now,cue[0],cue[1])
-      this.voice = player
-      player.onended = ()=>{if (this.voice===player) this.voice=null}
-    } else {
-      // Only local French voices. No network speech provider or English default.
-      const speech = window.speechSynthesis
-      if (!speech || speech.speaking || !window.SpeechSynthesisUtterance) return
-      const voices = speech.getVoices().filter(v=>v.localService && /^fr[-_]/i.test(v.lang))
-      if (!voices.length) return
-      const u = new SpeechSynthesisUtterance(text)
-      u.voice = voices[index%voices.length]
-      u.lang = u.voice.lang
-      u.pitch = index ? 1.08 : .88
-      u.rate = 1.08
-      u.volume = .7
-      this.utterance = u
-      u.onend = u.onerror = ()=>{ if (this.utterance===u) this.utterance=null }
-      speech.speak(u)
-      duration = 2.2
+    if(!this.canSpeak()||!text)return
+    const index=Math.abs(Math.round(variant))%2||0
+    const cue=this.cues?.[text.replace(/[ !?.]+$/u,'')]?.[index]
+    if(this.voice)this.stopVoice()
+    if(cue&&this.voices){
+      const rate=1+.032*Math.sin(variant*2.7+this.ctx.currentTime)
+      this.dialogue(this.voices,cue[0],cue[1],rate)
+      return
     }
-    this.nextVoice = now + duration + .26
-    this.score.gain.cancelScheduledValues(now)
-    this.score.gain.setTargetAtTime(.42,now,.04)
-    this.score.gain.setTargetAtTime(1,now+duration,.12)
+    // A disconnected or unsupported decoder may use an installed French
+    // voice. No remote speech service or unrelated default language.
+    const speech=window.speechSynthesis
+    if(!speech || speech.speaking || !window.SpeechSynthesisUtterance)return
+    const voices=speech.getVoices().filter(v=>v.localService&&/^fr[-_]/i.test(v.lang))
+    if(!voices.length)return
+    const u=new SpeechSynthesisUtterance(text)
+    u.voice=voices[index%voices.length]
+    u.lang=u.voice.lang
+    u.pitch=index?1.08:.88
+    u.rate=1.08
+    u.volume=.7*this.mixLevels.voices
+    this.utterance=u
+    u.onend=u.onerror=()=>{if(this.utterance===u)this.utterance=null}
+    speech.speak(u)
+    this.duck(2.2)
   }
 
-  play(name) {
-    const c = this.ctx
-    if (!c || this.muted || this.paused) return
-    const now = c.currentTime
-    if (now-this.last[name] < (name==='pulse' ? .13 : .05)) return
-    this.last[name] = now
-    // Filtered paper and air sounds use the same envelope as tonal effects.
-    const note = (type,pitch,end,len,amp,delay=0,attack=.004,sustain=0) => {
-      const t = now+delay
-      const air = type==='noise'
-      const osc = air ? c.createBufferSource() : c.createOscillator()
-      const band = air ? c.createBiquadFilter() : osc
-      if (air) {
-        osc.buffer = this.noise
-        band.type = 'bandpass'
-        band.Q.value = .8
-        osc.connect(band)
-      } else osc.type = type
-      band.frequency.setValueAtTime(pitch,t)
-      band.frequency.exponentialRampToValueAtTime(end,t+len)
-      const vol = c.createGain()
-      vol.gain.setValueAtTime(0,t)
-      vol.gain.linearRampToValueAtTime(amp,t+attack)
-      vol.gain.linearRampToValueAtTime(.95*amp,t+attack+sustain)
-      vol.gain.exponentialRampToValueAtTime(.0001,t+len)
-      band.connect(vol).connect(this.master)
-      osc.start(t)
-      osc.stop(t+len+.01)
+  play(name,pan=0) {
+    const c=this.ctx
+    if(!c||this.muted||this.paused||!this.mixLevels.sfx)return
+    const now=c.currentTime
+    if(now-this.last[name]<(interval[name]||.05))return
+    if(name==='perfect')this.scene.chain=now-this.last.perfect<3.12 ? Math.min(4,this.scene.chain+1) : 0
+    if(name==='hit'||name==='deliver')delete this.last.perfect
+    this.last[name]=now
+    const cue=this.sounds?.[name]
+    if(!cue||!this.effects){
+      // A short confirmation while the first asset bank is still in flight.
+      if(name==='click'||name==='bell'||name==='countdown'){
+        const osc=c.createOscillator(),gain=bus(c,this.channels.sfx,.122)
+        osc.frequency.value=name==='bell'?1430:860
+        gain.gain.exponentialRampToValueAtTime(.0001,now+.103)
+        osc.connect(gain);osc.start(now);osc.stop(now+.11)
+      }
+      return
     }
-    const chime = (base,delay,amp=.13) => {
-      note('sine',base,base,.62,amp,delay)
-      note('sine',base*2.02,base*2.02,.32,amp*.33,delay)
-      note('sine',base*3.13,base*3.13,.21,amp*.16,delay)
-    }
-    switch (name) {
-      case 'click':
-        note('triangle',920,540,.095,.15)
-        note('noise',2900,860,.053,.08)
-        break
-      case 'bell':
-        chime(1450,0,.115)
-        chime(1443,.106,.1)
-        note('noise',4700,2000,.08,.13)
-        break
-      case 'throw':
-        note('noise',5200,530,.27,.25,0,.045)
-        note('noise',800,2500,.16,.13,.057,.023)
-        note('sine',545,210,.16,.048)
-        break
-      case 'deliver':
-        chime(880,0)
-        chime(1318,.078)
-        note('triangle',440,440,.17,.1)
-        break
-      case 'hit':
-        note('noise',4200,190,.41,.42,0,.005,.014)
-        note('sine',180,49,.46,.39,0,.007,.022)
-        note('triangle',320,100,.32,.16,.055)
-        note('noise',1700,530,.31,.16,.105)
-        break
-      case 'boost':
-        note('noise',490,3220,.72,.24,0,.23,.04)
-        note('triangle',92,540,.74,.15,0,.085,.24)
-        note('sine',185,1090,.76,.065,.036,.16,.16)
-        break
-      case 'horn':
-        for (const p of [369,440]) {
-          note('sawtooth',p,p*.96,.17,.052,0,.02,.061)
-          note('sawtooth',p,p*.93,.36,.065,.185,.021,.18)
-        }
-        break
-      case 'place':
-        note('sine',240,85,.21,.3)
-        note('noise',890,430,.18,.19)
-        chime(740,.04,.12)
-        break
-      case 'pulse':
-        note('triangle',720,164,.18,.078)
-        note('sine',260,84,.125,.11)
-        break
-      case 'cut':
-        note('noise',650,3800,.32,.3,0,.026)
-        note('sawtooth',296,98,.42,.074,0,.006,.11)
-        note('triangle',146,49,.48,.19,.04,.018,.1)
-        break
-      case 'wave':
-        for (const p of [196,294,392]) {
-          note('triangle',p,p,.24,.14,0,.02,.085)
-          note('triangle',p*1.12,p*1.12,.68,.14,.22,.025,.22)
-        }
-        note('sine',130,55,.47,.3,.22)
-        break
-      case 'win':
-        ;[392,494,587,784,988,1175,1568].forEach((p,i)=>{
-          chime(p,.104*i)
-          note('triangle',p/2,p/2,.72,.12,.104*i,.008,.088)
-        })
-        break
-      case 'lose':
-        ;[330,311,294,247].forEach((p,i)=>{
-          const length = i===3 ? 1.25 : .31
-          note('triangle',p,p*.96,length,.24,.28*i,.026,length*.58)
-          note('sawtooth',p/2,p*.48,length,.074,.28*i,.035,length*.5)
-        })
-        break
-    }
+    const player=c.createBufferSource()
+    player.buffer=this.effects
+    if(name==='throw'||name==='hit'||interval[name])player.playbackRate.value=.961+Math.random()*.078
+    // The reward flourish climbs D-E-F-G-A for consecutive perfect deliveries.
+    if(name==='perfect')player.playbackRate.value=2**([0,2,3,5,7][this.scene.chain]/12)
+    if(pan && c.createStereoPanner){
+      const p=c.createStereoPanner(),side=signed(pan)
+      player.connect(p).connect(this.channels.sfx)
+      if(name==='pass'||name==='near'||name==='throw'){
+        p.pan.setValueAtTime(side*.21,now)
+        p.pan.linearRampToValueAtTime(side,now+cue[1]*.365)
+        p.pan.linearRampToValueAtTime(side*.68,now+cue[1])
+      } else p.pan.value=side
+    } else player.connect(this.channels.sfx)
+    player.start(now,cue[0],cue[1])
   }
 }

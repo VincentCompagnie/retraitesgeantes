@@ -1,6 +1,6 @@
 """Original score. Rebuild with Python 3, numpy, scipy and ffmpeg.
 
-A waltz in D minor turns into a swung chase and finally a march. Three
+A waltz in D minor turns into a swung chase and finally a march. The
 gapless stereo loops are rendered from oscillators and filtered noise.
 """
 from functools import lru_cache
@@ -54,6 +54,19 @@ MARCH = [
     ('A7','76 . 73 - 69 - 67 64'), ('A7','61 64 67 69 73 - 69 -'),
 ]
 
+# A second theme for the long waves. The drums and low strings have their own
+# phase-locked stem so the game can bring them in midway through a measure.
+SECOND = [
+    ('Gm','67 . 70 74 79 - 77 74'), ('F','72 69 65 - 69 72 77 .'),
+    ('Eb','75 . 74 72 70 67 63 .'), ('Dm','65 - 69 - 74 . . .'),
+    ('Gm','70 - 70 69 67 70 74 .'), ('Bb','77 . - 74 70 69 65 .'),
+    ('E7','68 . 71 74 76 . 74 71'), ('A7','73 . 69 . 64 - - 69'),
+    ('Dm','62 65 69 . 74 . 77 .'), ('Gm','79 . 77 74 70 . 67 .'),
+    ('C','72 . 76 . 79 - 76 72'), ('F','77 . . 76 72 . 69 .'),
+    ('Bb','70 74 77 74 70 - 65 -'), ('Eb','67 70 75 70 67 - 63 -'),
+    ('A7','64 - 67 - 69 73 76 79'), ('A7','76 73 69 . 64 67 69 73'),
+]
+
 def band(n, low, high):
     sos = signal.butter(2,[low,high],btype='bandpass',fs=SR,output='sos')
     return signal.sosfilt(sos,rng.normal(size=n))
@@ -97,6 +110,17 @@ def sound(instrument, key, ms):
             p = rng.random()*TAU+phase*(1+detune)+.19*np.sin(TAU*t*rng.uniform(4.5,6.1))
             out += harmonics(p,[1,.54,.35,.28,.21,.17,.14,.12,.09,.07])
         return out*.32*gate(.07,.06)
+    if instrument == 'glass':
+        return gate(.002,.054)*sum(v*np.sin(phase*h)*np.exp(-d*t) for h,v,d in
+                                [(1,.88,2.4),(2,.4,5),(2.72,.24,10),(4.18,.16,18)])
+    if instrument == 'low':
+        p = phase + 1.6*np.exp(-19*t)
+        return gate(.004,.045)*np.exp(-2.2*t)*(
+            np.tanh(1.8*harmonics(p,[1,.32,.27,.15,.1])) + .26*np.sin(p*.5))
+    if instrument == 'tom':
+        p = TAU*pitch*t - 4.7*np.exp(-37*t)
+        body = np.sin(p)+.41*np.sin(1.619*p-.61)+.26*np.sin(2.08*p)
+        return body*np.exp(-8*t)+band(len(t),220,5800)*np.exp(-72*t)*.35
     if instrument == 'kick':
         return (np.sin(TAU*54*t-2.8*np.exp(-50*t))+.13*band(len(t),600,4200)*np.exp(-85*t))*np.exp(-10*t)
     if instrument == 'snare':
@@ -109,7 +133,7 @@ def sound(instrument, key, ms):
     raise ValueError(instrument)
 
 def render(name, bars, bpm, swing=0):
-    chase, march = name=='ride', name=='defense'
+    chase, march = name.startswith('ride'), name in ('defense','tension')
     width = 8 if chase or march else 6
     step = 30/bpm
     mix = np.zeros((round(len(bars)*width*step*SR),2))
@@ -127,6 +151,20 @@ def render(name, bars, bpm, swing=0):
         root, *notes = CHORDS[chord]
         steps = line.split()
         assert len(steps)==width
+        if name == 'tension':
+            for k in range(16):
+                n = (root+12,notes[0],root+24,notes[1],root+12,notes[2],notes[1],notes[0])[k%8]
+                add('pizz',k*.5,n,.435,.39 if k%3==0 else .22,.53 if k%2 else -.54)
+                if k%4==0: add('strings',k*.5,n-12,1.34,.26,.29)
+            for k in (0,3,4,6.5):
+                add('low',k,root,1.54 if k in (0,4) else .74,.81 if k==0 else .53)
+            for k in ([0,1.5,3,4,5,6,6.5,7,7.5] if bar%4==3 else [0,1.5,3,4,6]):
+                add('tom',k,root+(0 if k in (0,4) else 7),2.6,.89 if k in (0,4) else .51,.17*(-1)**int(k))
+            if bar%4==3:
+                for k in range(8):
+                    add('snare',6+k*.25,0,.41,.13+.04*k,-.46+k*.1)
+            if bar%4==0: add('cymbal',0,0,6,.29,.26)
+            continue
         for k, token in enumerate(steps):
             if token in ('.','-'): continue
             n = int(token)
@@ -137,10 +175,25 @@ def render(name, bars, bpm, swing=0):
                 add('brass',k,n,length,.39,-.06)
                 add('musette',k,n+12 if n<70 else n,length,.19,.18)
             else:
-                add('musette',k,n,length,.465,-.09)
+                if name=='ride-rain' and bar%4!=3:
+                    add('brass',k,n-12,length,.49,-.23)
+                    add('strings',k,n,length,.27,.39)
+                elif name=='ride-snow':
+                    add('glass',k,n+12,length+.93,.32,-.14)
+                    add('musette',k,n,length,.28,.18)
+                    if k%2==0: add('brass',k,n-12,length,.39,-.18)
+                else:
+                    add('musette',k,n,length,.42,-.09)
+                    if bar%4 in (0,2): add('glass',k,n+12,length+.83,.116,.53)
                 if bar%4==2 or bar in [8,9]:
                     add('pizz',k,n-12,length,.34,.38)
-        if bar%4==3 or march or 8<=bar<=10:
+        if march and bar>=16:
+            for j in (0,1,3,4,6,7): add('glass',j,notes[j%3]+12,1.13,.14,-.38)
+        if name=='ride-rain':
+            for k in (0,3,4,6.5):
+                add('tom',k,root,1.87,.6 if k in (0,4) else .36,.18)
+            for j in range(8): add('pizz',j,notes[j%3],.65,.23,.39)
+        if bar%4==3 or march or 8<=bar<=10 or name=='ride-snow':
             for j,n in enumerate(notes):
                 add('strings',0,n,width-.32,.097 if march else .066,(j-1)*.52)
         # La pompe with short, deliberately uneven guitar upstrokes.
@@ -176,6 +229,14 @@ def render(name, bars, bpm, swing=0):
     dry = mix.copy()
     for seconds,gain in [(.022,.12),(.043,.085),(.078,.07),(.108,.065),(.164,.045),(.228,.03)]:
         mix += np.roll(dry[:,::-1],round(SR*seconds),axis=0)*gain
+    # A diffused tail, wrapped so notes ring naturally at each repeat.
+    for ch in range(2):
+        t = np.arange(round(.74*SR))/SR
+        ir = band(len(t),230,6900)*np.exp(-6.3*t)*(1-np.exp(-43*t))
+        ir = .124*ir/np.linalg.norm(ir)
+        tail = signal.fftconvolve(dry[:,ch],ir)
+        mix[:,ch] += tail[:len(mix)]
+        mix[:len(tail)-len(mix),ch] += tail[len(mix):]
     mix = .89*np.tanh(mix*(.175/np.std(mix)))
     filename = OUT/(name+'.mp3')
     subprocess.run(['ffmpeg','-loglevel','error','-y','-f','f32le','-ar',str(SR),
@@ -186,5 +247,8 @@ def render(name, bars, bpm, swing=0):
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True,parents=True)
     render('ride',CHASE,154,.09)
-    render('defense',MARCH,144)
+    render('ride-rain',SECOND[8:]+CHASE[:8],150,.021)
+    render('ride-snow',CHASE[8:]+SECOND[8:],168,.047)
+    render('defense',MARCH+SECOND,144)
+    render('tension',MARCH+SECOND,144)
     render('menu',WALTZ,132,.025)

@@ -1,4 +1,4 @@
-import { Group, Vector3, MathUtils, DataTexture, Float32BufferAttribute, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter } from 'three';
+import { Group, Vector3, MathUtils, DataTexture, Float32BufferAttribute, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, Sprite, SpriteMaterial, AdditiveBlending, Mesh, BoxGeometry, MeshBasicMaterial } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // The articulated pieces in art/cyclist.py rest along the local down axis.
@@ -72,6 +72,34 @@ function tailor(parts) {
   }
 }
 
+// A small emissive strip and a soft lens bloom behind it. The glow remains
+// attached to the rack during a turn and uses the same brake input as the HUD.
+function tailLight(scene) {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const x = (i % size) / size - .5;
+    const y = Math.floor(i / size) / size - .5;
+    const f = Math.max(0, 1 - 2 * Math.hypot(x, y));
+    pixels.set([255, 35, 7, Math.floor(f * f * 255)], i * 4);
+  }
+  const lens = new DataTexture(pixels, size, size);
+  lens.magFilter = lens.minFilter = LinearFilter;
+  lens.needsUpdate = true;
+  const bloom = new Sprite(new SpriteMaterial({
+    map: lens, blending: AdditiveBlending, transparent: true, depthWrite: false
+  }));
+  bloom.position.set(0, .829, .976);
+  const led = new Mesh(new BoxGeometry(.117, .012, .006), new MeshBasicMaterial({ color: 0xff442a }));
+  led.position.set(0, .829, .959);
+  scene.add(bloom, led);
+  return intensity => {
+    bloom.material.opacity = .46 + .52 * intensity;
+    bloom.scale.set(.4 + .54 * intensity, .22 + .45 * intensity, 1);
+    led.material.color.setRGB(1 + 3 * intensity, .08 + .27 * intensity, .022);
+  };
+}
+
 export async function createCyclist() {
   const { scene } = await new GLTFLoader().loadAsync('./models/cyclist.glb');
   const root = new Group();
@@ -85,10 +113,17 @@ export async function createCyclist() {
   tailor(parts);
   const { Body, Head, Rear, Front, Drive } = parts;
   Head.scale.setScalar(.81);
+  const light = tailLight(scene);
+  let tuck = 0, brake = 0;
   const start = new Vector3(), joint = new Vector3(), end = new Vector3();
   let wheel = 0, crank = 0, lean = 0, elapsed = 0, gesture = 0, side = 0, prev = 0;
 
-  function update(dt, speed, steer, throwSide = 0) {
+  function update(dt, speed, steer, throwSide = 0, boost = false, braking = false, stun = 0) {
+    tuck = MathUtils.damp(tuck, boost ? 1 : 0, 6, dt);
+    brake = MathUtils.damp(brake, braking || stun > 0 ? 1 : 0, 15, dt);
+    light(brake);
+    const recoil = Math.max(0, stun / .58);
+    const jolt = Math.sin(recoil * 10) * recoil;
     elapsed += dt;
     if (throwSide && throwSide !== prev) {
       gesture = .52;
@@ -101,16 +136,21 @@ export async function createCyclist() {
     wheel = (wheel - dt * speed / .378) % (2 * Math.PI);
     crank = (crank - dt * Math.min(11, speed * 1.15)) % (2 * Math.PI);
     lean = MathUtils.damp(lean, MathUtils.clamp(steer, -1, 1), 9, dt);
-    const sway = .028 * Math.cos(crank) * effort;
-    scene.rotation.z = -.175 * lean + sway;
+    const sway = (.024 + .012 * tuck) * Math.cos(crank) * effort;
+    scene.rotation.z = -.215 * lean + sway + .067 * jolt;
     Rear.rotation.x = Front.rotation.x = wheel;
     Front.rotation.y = -.13 * lean;
     Drive.rotation.x = crank;
-    Body.rotation.z = -.05 * lean + sway;
+    Body.rotation.x = -.108 * tuck + .055 * brake + .097 * jolt;
+    Body.rotation.z = -.045 * lean + sway + .057 * jolt;
     Body.rotation.y = -.032 * Math.sin(crank) * effort + .19 * reach * side;
-    Body.position.y = 1.108 + .008 * Math.cos(2 * crank) * effort;
+    Body.position.y = 1.108 + (.008 + .004 * tuck) * Math.cos(2 * crank) * effort + .018 * recoil;
     Head.position.set(0, .703 + .004 * Math.cos(elapsed * 5), -.38).applyQuaternion(Body.quaternion).add(Body.position);
-    Head.rotation.set(.033 * Math.sin(elapsed * 3) - .025 * effort, -.4 * lean - .47 * side * reach + .045 * Math.sin(elapsed * 1.9), .1 * lean);
+    Head.rotation.set(
+      .033 * Math.sin(elapsed * 3) - .025 * effort - .055 * tuck + .16 * jolt,
+      -.4 * lean - .67 * side * reach + .045 * Math.sin(elapsed * 1.9),
+      .1 * lean - .07 * jolt
+    );
     for (const s of [-1, 1]) {
       const suffix = s < 0 ? 'L' : 'R';
       const shoe = parts['Shoe' + suffix];
@@ -133,6 +173,15 @@ export async function createCyclist() {
       glove.rotation.z = s * .55 * lift;
     }
   }
-  update(0, 0, 0);
-  return { root, update };
+  function reset() {
+    wheel = crank = lean = elapsed = gesture = side = prev = tuck = brake = 0;
+    update(0, 0, 0);
+  }
+  reset();
+  // Letter release uses the actual hand position, including lean and yaw.
+  function handPosition(sign, destination) {
+    const glove = sign < 0 ? parts.GloveL : parts.GloveR;
+    return glove.getWorldPosition(destination);
+  }
+  return { root, update, handPosition, reset };
 }

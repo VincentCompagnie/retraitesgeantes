@@ -21,7 +21,7 @@ try {
   })
   await page.goto(server.resolvedUrls.local[0])
   const advance=async (frames,play=false)=>page.evaluate(({frames,play})=>{
-    if(!window.now)window.now=performance.now()+300
+    window.now=Math.max(window.now||0,performance.now()+300)
     for(let i=0;i<frames;i++){
       if(play&&i%3===0){
         window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))
@@ -57,7 +57,11 @@ try {
   await advance(370,true)
   await page.keyboard.up('ArrowRight')
   assert.match(await page.textContent('#heading'),/assiégée/)
-  await page.click('.cta')
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('rg1.progress')))
+  assert.equal((await saved()).phase,'defense')
+  await page.click('.actions .link')
+  await page.reload()
+  await page.click('#continue')
   await page.locator('#treasury').waitFor()
   await page.click('.stand:nth-child(2)');await page.click('.pad:nth-child(2)')
   await page.click('.stand:nth-child(1)');await page.click('.pad:nth-child(3)')
@@ -72,6 +76,10 @@ try {
   await page.locator('.pad').nth(1).click()
   await page.click('#launch');await advance(430)
   assert.match(await page.textContent('#heading'),/sauvée/)
+  const state=await saved()
+  assert.equal(state.level,1)
+  assert.equal(state.reports.length,1)
+  assert.equal(state.phase,'ride')
   await page.click('.cta');assert.match(await page.textContent('#heading'),/Pont-l/)
   await page.click('.dismiss');assert.equal(await page.isVisible('#home'),true)
   assert.deepEqual(errors,[])

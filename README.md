@@ -15,11 +15,34 @@ Le dossier de publication doit être dédié au jeu. Les ressources et les modul
 
 ## Jouer
 
-- Le vélo avance seul. Flèches gauche et droite pour diriger, haut pour le turbo, bas pour freiner. Espace distribue l’avis à la boîte indiquée en jaune. Sur écran tactile, utiliser les flèches, l’éclair et l’enveloppe. Toucher la route distribue aussi l’avis.
-- Cinq collisions mettent le vélo hors service. Chaque avis distribué donne un crédit pour la défense.
-- Choisir un stand et toucher un emplacement marqué **+**. Le café ralentit, le loto distrait jusqu’à trois personnes et la sono calme une personne à la fois. Toucher un stand existant pour l’améliorer. Les améliorations coûtent quatre puis huit crédits.
-- Pendant la vague, la cloche interrompt la foule pendant 2,5 secondes. Le bouton de lancement permet aussi d’accélérer la vague. Les deux seuils de progression coûtent chacun dix points par vague. Chaque arrivée à la mairie coûte vingt points.
-- Échap ou P met le jeu en pause. Le bingo, le meilleur score et le réglage du son sont conservés par le navigateur dans le stockage local.
+**Jouer** démarre une campagne. Dans le briefing, **Choisir une étape** ouvre la partie libre sans effacer la campagne. **Continuer** reprend au début de la dernière phase atteinte, tournée ou défense. Commencer une nouvelle tournée de campagne en Provence remplace la sauvegarde. Les réglages, les records et le bingo restent sur le navigateur utilisé.
+
+| Action | Clavier et souris | Manette standard | Tactile |
+| --- | --- | --- | --- |
+| Diriger | ← → ou Q D | Stick gauche | Flèches |
+| Turbo et frein | ↑ et ↓ | R2 et L2 | Éclair et main |
+| Distribuer | Espace | ✕ ou A | Enveloppe |
+| Choisir un stand | 1, 2, 3 ou clic | L1 et R1 | Toucher le stand |
+| Construire ou améliorer | Clic sur le terrain | Croix directionnelle puis ✕ ou A | Toucher l’emplacement |
+| Lancer une vague | Espace ou bouton | □ ou X | Bouton de vague |
+| Sonner la cloche | Espace pendant la vague | △ ou Y | Cloche |
+| Pause | Échap ou P | Options ou Menu | Pause |
+
+### Tournée
+
+Le vélo avance seul. Maintenir la distribution pour envoyer automatiquement les avis ou appuyer dans la zone turquoise pour des lancers parfaits. Chaque avis vaut 100 points et un crédit de défense. Un lancer parfait rapporte 75 points de plus, 10 par lancer parfait précédent dans la série et 25 en plein turbo. Une collision coûte un cœur et interrompt la série. Frôler un habitant sans le toucher rapporte 35 points. Les étoiles donnent 25 points, les éclairs rechargent la batterie et les cœurs réparent le vélo.
+
+### Défense
+
+Placer un stand sur un **+**, puis le sélectionner à nouveau pour l’améliorer. Les améliorations coûtent quatre puis huit crédits. La revente rembourse tout entre deux vagues. Le café ralentit et renforce le loto de 50 %. Le loto distrait jusqu’à trois personnes et la sono monte en puissance sur une même cible. La cloche immobilise la foule pendant 2,5 secondes. Le bouton de vague change la vitesse de simulation.
+
+Les deux seuils de progression coûtent chacun dix points de budget par vague. Chaque arrivée à la mairie coûte vingt points, celle du Roi des retraites en coûte quarante. La pluie accélère les véhicules en Normandie. En Haute-Savoie, chaque seuil franchi ravive la colère des manifestants. Une mairie sauvée rapporte une étoile. Livrer toutes les maisons en ajoute une. La troisième exige 80 % du budget préservé et au moins un tiers de lancers parfaits.
+
+### Image et son
+
+Les réglages proposent les modes Auto, Cinéma et Fluidité, trois volumes indépendants et des options pour réduire les mouvements et couper les vibrations. Le mode Auto allège le rendu quand la cadence baisse. La manette et ses vibrations dépendent du navigateur et du périphérique. Certains navigateurs exigent un clic pour activer le son.
+
+En tournée, **Pause → Mode photo** fige la scène. Glisser, utiliser les flèches ou le stick pour tourner autour du vélo. La molette, les boutons de zoom et les gâchettes règlent la distance. **Photo** enregistre un JPEG sans interface.
 
 ## Développement
 
@@ -32,9 +55,9 @@ npm run build
 npm run preview
 ```
 
-La commande de compilation produit `dist/`. Les deux suites Playwright de `npm test` utilisent Chromium. Définir la variable `CHROMIUM` avec le chemin du navigateur si nécessaire ou lancer `npx playwright install chromium`. Les tests accélèrent la simulation et ne calculent que les images observées. La variable facultative `CAPTURES` désigne un dossier existant pour les captures. Pour mettre à jour le site après une modification de `main`, publier le contenu de `dist/` à la racine de la branche `plesk`.
+La commande de compilation produit `dist/`. Les trois suites Playwright de `npm test` utilisent Chromium. Définir la variable `CHROMIUM` avec le chemin du navigateur si nécessaire ou lancer `npx playwright install chromium`. Les tests accélèrent la simulation et ne calculent que les images observées. Ils couvrent les trois étapes, les défaites, les entrées clavier et tactiles, une manette simulée, la sauvegarde et le mode photo. La variable facultative `CAPTURES` désigne un dossier existant pour les captures. Pour mettre à jour le site après une modification de `main`, publier le contenu de `dist/` à la racine de la branche `plesk`.
 
-Le rendu utilise Three.js. Le coursier et son vélo sont produits dans Blender avec `blender --background --python art/cyclist.py`. Le modèle exporté est déjà inclus. Les personnages, décors et stands utilisent des maillages procéduraux. Le dossier `art/` contient aussi les générateurs de la partition, des voix et du lettrage. Les illustrations du menu et des dialogues sont générées avec une IA. Voir les [crédits des voix](public/sounds/credits.txt) et les [licences](public/licences).
+Le rendu utilise Three.js et WebGL 2. Le mode Cinéma ajoute occlusion ambiante, halos et étalonnage colorimétrique. Les villages et les places utilisent des groupes d’objets instanciés pour limiter le coût du rendu. Le coursier et son vélo sont produits dans Blender avec `blender --background --python art/cyclist.py`. Le modèle exporté est déjà inclus. Les personnages, décors et stands utilisent des maillages procéduraux. Le dossier `art/` contient aussi les générateurs de la partition, des voix et du lettrage. Les illustrations du menu, des étapes et des dialogues sont générées avec une IA. Voir les [crédits des voix](public/sounds/credits.txt) et les [licences](public/licences).
 
 ## Chiffres et fiction
 

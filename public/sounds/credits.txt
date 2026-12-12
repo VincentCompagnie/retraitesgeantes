@@ -2,7 +2,8 @@ Retraites géantes • Musique et voix
 
 Partition originale, arrangements et bruitages de synthèse créés pour le jeu.
 
-Les répliques du bingo ont été synthétisées hors ligne avec Piper.
+Les répliques du bingo et les appels radio ont été synthétisés hors ligne avec Piper.
+Le brouhaha du marché est un montage de ces voix.
 Les deux voix sont modulées, égalisées et mixées pour le jeu.
 
 Voix féminine • fr_FR-siwis-medium

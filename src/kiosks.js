@@ -7,10 +7,9 @@ const red = 0xde2335, wine = 0x8e112d, plum = 0x492277, violet = 0x8c45ec
 const vector = a => new T.Vector3(...a)
 const radial = (angle,y,r) => [r*Math.sin(angle),y,r*Math.cos(angle)]
 const geometries = new Map()
-const paint = new T.MeshStandardMaterial({vertexColors:true, roughness:.58})
+const paint = new T.MeshStandardMaterial({vertexColors:true, metalness:.16, roughness:.47})
 
-// One indexed mesh per stand. Even the foam, numerals and speaker grilles are
-// geometry, so there is no texture or font to fetch when placing a stand.
+// The foam, numerals and grilles are geometry, avoiding texture and label fetches.
 class Parts {
   pos=[]; rgb=[]; normals=[]; indices=[]
   add(g,color,at,rotation) {
@@ -58,7 +57,7 @@ class Parts {
   }
 }
 
-function coffee(b) {
+function coffee(b,crown,leds) {
   // Wood-lined kiosk, red lacquered panels, brass foot rail and service counter.
   b.box(wine,[0,.1,0],[2.05,.2,1.63],.06)
   b.box(red,[0,.51,0],[1.94,.76,1.5],.04)
@@ -87,11 +86,21 @@ function coffee(b) {
     b.add(new T.CylinderGeometry(.14,.14,.093,14),c,[x,1.55,1.054],[pi/2,0,0])
   }
 
+  for(const s of [-1,1]){
+    for(let i=0;i<6;i++)b.box(i%2?wine:0xa92622,[s*.985,.516,(i-2.5)*.212],[.064,.588,.18])
+    b.line(gold,[s*1.225,2.079,-.89],[s*1.225,1.959,.251],.032)
+    b.line(gold,[s*1.225,1.959,.251],[s*1.225,1.704,1.074],.032)
+    b.line(gold,[s*1.204,1.62,1.094],[s*1.204,.81,1.094],.036)
+    b.ball(gold,[s*1.217,2.044,-.865],.092)
+  }
+  for(let i=-4;i<=4;i++)leds.ball(i%2?light:ivory,[i*.28,1.569,1.113],.046)
+  b=crown
   // Oversized cup, saucer, crema and a pour of heart-shaped foam.
   const porcelain = 0xfffbef, at = [-.12,2.04,-.045]
   b.lathe(porcelain,[[0,0],[.51,0],[.79,.084],[.795,.124],[.7,.117],[.36,.06],[0,.06]],at)
   b.lathe(wine,[[.788,.082],[.798,.105]],at)
   b.lathe(porcelain,[[.35,.055],[.35,.11],[.43,.13],[.59,.25],[.665,.46],[.688,.65],[.675,.676],[.604,.676],[.588,.55]],at)
+  b.lathe(gold,[[.687,.596],[.695,.626],[.69,.654]],at)
   b.lathe(0x85441e,[[.627,.618],[0,.618]],at)
   b.lathe(0xc97b35,[[.616,.625],[.526,.625]],at)
   b.curl(porcelain,[[.484,2.536,-.05],[.83,2.56,-.055],[.97,2.402,-.018],[.844,2.246,.04],[.4,2.21,.046]],.088)
@@ -134,7 +143,7 @@ function bingoBall(b,c,at,r,digit,tilt) {
   b.add(new T.ShapeGeometry(shape).scale(r,r,r),0x151433,center(1.026),q)
 }
 
-function bingo(b) {
+function bingo(b,crown,leds) {
   b.disc(plum,.11,.986,.96,.22)
   b.disc(violet,.51,.907,.98,.656)
   b.disc(gold,.856,1.083,1.083,.095)
@@ -155,14 +164,20 @@ function bingo(b) {
   b.disc(0xae6cff,1.963,1.137,.88,.083,24)
   for(let i=0;i<20;i++) {
     const a=pi*i/10
-    b.ball(i%2 ? light : ivory,radial(a,1.84,1.184),.081)
+    leds.ball(i%2 ? light : ivory,radial(a,1.84,1.184),.081)
   }
+  for(let i=0;i<16;i++){
+    const a=pi*i/8
+    b.ball(i%2?0x44e7de:0xffe47d,radial(a,1.943,1.064),.073)
+    b.line(gold,radial(a,.178,.962),radial(a,.325,.933),.031)
+  }
+  b=crown
   bingoBall(b,0xf33054,[0,2.579,-.358],.623,7,-.048)
   bingoBall(b,gold,[-.552,2.352,.525],.482,5,.181)
   bingoBall(b,0x04acce,[.552,2.352,.525],.482,1,-.147)
 }
 
-function radio(b) {
+function radio(b,crown,leds) {
   // Gold lattice, enamel municipal badge and splayed blue loudspeakers.
   b.disc(navy,.119,1.065,1.035,.238,8)
   b.disc(gold,.406,.988,.895,.336,8)
@@ -183,6 +198,13 @@ function radio(b) {
   b.disc(navy,1.86,.616,.708,.204,8)
   b.disc(light,2.017,.749,.746,.12,8)
   b.disc(gold,2.184,.702,.445,.26,8)
+  for(let i=0;i<8;i++){
+    const a=i*pi/4
+    leds.ball(i%2?0x88f8ff:ivory,radial(a,.63,.903),.068)
+    b.ball(navy,radial(a,2.097,.661),.064)
+    b.line(navy,radial(a,.23,.927),radial(a,.488,.902),.054)
+  }
+  b=crown
   b.disc(gold,2.467,.187,.158,1.04,12)
   b.ball(0xeb4131,[0,3,-.055],.189)
   b.ball(0xffc46a,[.025,3.101,.043],.062)
@@ -195,20 +217,50 @@ function radio(b) {
     b.lathe(0x0b376c,[[.422,1.065],[.359,.993],[.233,.741],[.14,.615]],at,q)
     b.lathe(0x2674c0,[[.144,.61],[.154,.908],[.13,.974],[0,.974]],at,q)
     b.lathe(ivory,[[.118,.978],[0,.978]],at,q)
+    b.lathe(gold,[[.269,.571],[.289,.613],[.293,.637]],at,q)
+    for(let j=0;j<12;j++){
+      const n=vector(radial(pi*j/6,1.056,.469)).applyQuaternion(q).add(vector(at))
+      b.ball(navy,n.toArray(),.025)
+    }
   }
 }
 
+// All stands of a given kind share their buffers and materials. The upper
+// portion uses a local pivot at the roof, so the shot can recoil independently.
+const pivot={coffee:2.036,bingo:1.961,radio:2.177}
+const glaze=new T.MeshStandardMaterial({vertexColors:true,metalness:.18,roughness:.27,envMapIntensity:.91})
+const bulb=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false})
 export function createKiosk(type) {
+  const offset=pivot[type]
   if (!geometries.has(type)) {
-    const parts = new Parts()
+    const parts = new Parts(), crown=new Parts(), leds=new Parts()
     const build = {coffee,bingo,radio}[type]
-    build(parts)
-    geometries.set(type,parts.finish())
+    build(parts,crown,leds)
+    geometries.set(type,[parts.finish(),crown.finish().translate(0,-offset,0),leds.finish()])
   }
   const stand = new T.Group()
   stand.name = type
-  const mesh = new T.Mesh(geometries.get(type),paint)
-  mesh.castShadow = mesh.receiveShadow = true
-  stand.add(mesh)
+  const [base,cap,batch]=geometries.get(type)
+  const mesh = new T.Mesh(base,paint)
+  const upper=new T.Mesh(cap,glaze), leds=new T.Mesh(batch,bulb)
+  upper.position.y=offset
+  mesh.castShadow=mesh.receiveShadow=upper.castShadow=upper.receiveShadow=true
+  stand.add(mesh,upper,leds)
+
+  let time=0,kick=0
+  stand.userData.pulse=()=>{kick=1}
+  stand.userData.update=dt=>{
+    time+=dt
+    kick=Math.max(0,kick-dt*3)
+    const recoil=Math.sin(pi*kick)*kick
+    const sway=Math.sin(2.35*time+stand.position.x)
+    const landing=Math.min(time/.34,1)
+    const bounce=Math.sin(pi*landing)*(1-landing)*.52
+    upper.position.y=offset+bounce+recoil*.244
+    upper.rotation.y=sway*(type==='radio' ? .42 : .04)
+    upper.rotation.z=sway*(type==='bingo' ? .087 : .021)+recoil*.095
+    upper.scale.setScalar(1+recoil*.119)
+    leds.scale.set(1+.027*Math.abs(sway),1,1+.027*Math.abs(sway))
+  }
   return stand
 }

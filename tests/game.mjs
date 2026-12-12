@@ -97,7 +97,10 @@ try{
     })
     console.log(l+1,'tower',defense)
     assert.equal(defense.win,true)
+    assert.equal(defense.boss,l===2)
   }
+  const unassisted=await page.evaluate(()=>{window.sim.init('ride',0);return window.sim.drive(1800,false)})
+  assert.equal(unassisted.win,false)
   const wipe=await page.evaluate(()=>{window.sim.init('defense',2,0);return window.sim.defend([[0,7]])})
   assert.equal(wipe.win,false);assert.equal(wipe.budget,0)
   assert.deepEqual(errors,[])

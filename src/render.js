@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {createCyclist} from './cyclist.js'
+import {getEnvironment,skies,atmosphere} from './atmosphere.js'
+import {film} from './film.js'
 import {createPensioner} from './pensioners.js'
 
 let renderer,hero,graphicsLevel=0
@@ -33,59 +35,53 @@ export async function initialize(){
   }
   if(!hero){hero=await createCyclist();ground(hero,1.45,3.35)}
 }
-function sky(scene) {
-  const mesh=new T.Mesh(new T.SphereGeometry(160,28,12),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,
-    vertexShader:`varying vec3 v;
-    void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 v;
-    float hash(vec2 p){return fract(sin(dot(p,vec2(34.85,43.32)))*6574.3);}
-    float noise(vec2 p){
-      vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-      return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
-    }
-    void main(){
-      vec3 ray=normalize(v);
-      float y=max(.001,ray.y);
-      vec3 col=mix(vec3(1.,.839,.604),vec3(.05,.46,.78),smoothstep(.0,.42,y));
-      vec2 p=ray.xz/(y+.04)*1.6;
-      float c=noise(p)*.52+noise(2.4*p)*.29+noise(5.5*p)*.12+noise(11.*p)*.07;
-      col=mix(col,vec3(1.,.89,.74),smoothstep(.5,.71,c)*smoothstep(.035,.18,y)*.84);
-      float sun=max(0.,dot(ray,normalize(vec3(-.32,.29,-1.))));
-      col+=vec3(1.,.62,.29)*(.44*pow(sun,15.)+.55*pow(sun,380.));
-      gl_FragColor=vec4(col,1.);
-      #include <colorspace_fragment>
-    }`
-  }))
-  mesh.renderOrder=-10;scene.add(mesh);return mesh
-}
-export function createStage(defense=false){
+export function createStage(defense=false,level=0,settings={}){
+  const palette=skies[level]
   const scene=new T.Scene(),camera=defense?new T.OrthographicCamera(-18,18,11,-11,.1,130):new T.PerspectiveCamera(56,1,.12,210)
-  const sun=new T.DirectionalLight(0xffe0ac,2.25)
-  scene.add(new T.HemisphereLight(0xfff6eb,0xbdbece,1.8),sun,sun.target)
-  const rim=new T.DirectionalLight(0xffcf91,.66)
+  const sun=new T.DirectionalLight(palette.sun,palette.key)
+  const ambient=new T.HemisphereLight(palette.high,palette.low,palette.env)
+  scene.add(ambient,sun,sun.target)
+  const rim=new T.DirectionalLight(palette.rim,level===0?.75:.54)
   rim.position.set(1,1,-2);scene.add(rim)
-  const backdrop=defense?null:sky(scene)
-  scene.background=new T.Color(0x9ac4d5)
-  if(!defense)scene.fog=new T.Fog(0xffe9ce,25,102)
-  sun.castShadow=true
-  sun.shadow.mapSize.setScalar(innerWidth<=700?1024:2048)
+  const air=atmosphere(scene,level,defense,settings)
+  scene.background=new T.Color(palette.fog[0])
+  if(!defense)scene.fog=new T.Fog(...palette.fog)
+  const [dx,dy,dz]=palette.dir
   const span=defense?23:19
   Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:.8,far:90})
-  sun.shadow.normalBias=.025;sun.shadow.bias=-.00023
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.normalBias=.023;sun.shadow.bias=-.00022
   function moveLight(distance){
     const z=defense?0:-distance-8
-    sun.position.set(-24,34,14+z);sun.target.position.set(0,0,z)
-    if(backdrop)backdrop.position.z=-distance
+    sun.position.set(dx,dy,dz+z);sun.target.position.set(0,0,z)
+    air.move(distance)
   }
   moveLight(0)
-  // Lower the pixel budget first on devices that cannot keep up.
-  let frameCount=0,stamp=0
+  let time=0,turbo=0,frameCount=0,stamp=0,post,detail,previousQuality
+  function quality(){
+    previousQuality=settings.quality
+    detail=settings.quality==='cinema'?0:settings.quality==='performance'?2:graphicsLevel
+    renderer.shadowMap.enabled=detail!==3
+    sun.castShadow=detail!==3
+    const resolution=detail>1||innerWidth<720?1024:2048
+    if(sun.shadow.mapSize.x!==resolution){
+      sun.shadow.map?.dispose()
+      sun.shadow.map=null
+      sun.shadow.mapSize.setScalar(resolution)
+    }
+    scene.environment=detail===3?null:getEnvironment(level)
+    scene.environmentIntensity=.35
+    if(detail===0)post??=film(renderer,level,defense,palette.disc)
+    else if(post){post.dispose();post=null}
+    const pixels=[2850000,1660000,990000,500000][detail]
+    const ratio=Math.min(devicePixelRatio,2,Math.sqrt(pixels/(innerWidth*innerHeight)))
+    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+    renderer.setSize(innerWidth,innerHeight)
+    frameCount=stamp=0
+  }
   function resize(){
     const a=innerWidth/innerHeight
-    const ratio=Math.min(devicePixelRatio,1.75,Math.sqrt([2350000,1250000,745000,440000][graphicsLevel]/(innerWidth*innerHeight)))
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(innerWidth,innerHeight)
+    quality()
     if(!defense){
       camera.aspect=a
       camera.fov=a<.9?68:56
@@ -101,19 +97,28 @@ export function createStage(defense=false){
   }
   resize()
   return {scene,hero,camera,moveLight,resize,
-    render(){
+    settings,
+    weather(dt,d,speed,boost){
+      time+=dt
+      turbo=T.MathUtils.damp(turbo,boost&&settings.motion!==false?1:0,6,dt)
+      air.update(dt,d,detail>=2)
+    },
+    suspendMeter(){stamp=frameCount=0},
+    render(frozen=false){
+      if(settings.quality!==previousQuality)quality()
       const now=performance.now()
-      if(!stamp){stamp=now;frameCount=0}
-      if(++frameCount>=18||(frameCount>=6&&now-stamp>800)){
+      if(frozen)stamp=frameCount=0
+      else if(!stamp){stamp=now;frameCount=0}
+      if(!frozen&&(++frameCount>=36||(frameCount>=7&&now-stamp>900))){
         const fps=1000*(frameCount-1)/(now-stamp)
-        if(fps<26&&graphicsLevel<3){
-          graphicsLevel+=fps<12&&graphicsLevel===0?2:1
-          if(graphicsLevel===3)renderer.shadowMap.enabled=false
-          resize()
+        if(fps<30&&graphicsLevel<3&&(!settings.quality||settings.quality==='auto')){
+          graphicsLevel+=fps<15&&graphicsLevel===0?2:1
+          quality()
         }
         stamp=now;frameCount=0
       }
-      renderer.render(scene,camera)
+      if(post)post.render(scene,camera,time,turbo)
+      else renderer.render(scene,camera)
     },
     project(x,y,z){
       point.set(x,y,z).project(camera)
@@ -121,7 +126,7 @@ export function createStage(defense=false){
     },
     dispose(){
       sun.shadow.dispose()
-      if(backdrop){backdrop.material.dispose();backdrop.geometry.dispose()}
+      air.dispose();post?.dispose()
       scene.clear()
       renderer.renderLists.dispose()
     }}

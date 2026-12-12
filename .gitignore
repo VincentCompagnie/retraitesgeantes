@@ -5,3 +5,5 @@ node_modules
 *.bundle
 .env*
 .DS_Store
+__pycache__/
+*.pyc
