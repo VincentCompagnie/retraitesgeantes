@@ -1,7 +1,13 @@
 // Music, voices and foley are rendered locally. The real-time graph only has
 // to move the sound sources and mix the layers, even during a crowded wave.
+// Plesk can deny public JSON downloads. Vite compiles all cue points into
+// the game bundle, so a valid MP3 never depends on a second HTTP request.
+import voiceCues from './cues/voix.json'
+import effectCues from './cues/effects.json'
+import duelCues from './cues/duel.json'
+
 const base = './sounds/'
-const voiceVersion='?v=4'
+const voiceVersion='?v=eleven5'
 const busLevel = {menu:.42, ride:.53, defense:.54, boss:.54, downhill:.53, dance:.63, terminal:.46,loto:.47,buffet:.49,valises:.49}
 const routes = ['ride','ride-rain','ride-snow']
 const skies = ['sun','rain','snow']
@@ -23,6 +29,9 @@ export class AudioGame {
     this.mode='off'
     this.region=0
     this.mixLevels={music:1,sfx:1,voices:1}
+    this.cues=voiceCues
+    this.sounds=effectCues
+    this.duelCues=duelCues
     this.buffers=new Map()
     this.last={}
     this.nextVoice=0
@@ -56,8 +65,8 @@ export class AudioGame {
       for (const [k,v] of Object.entries(this.mixLevels)) this.channels[k]=bus(c,this.master,v)
       this.score=bus(c,this.channels.music)
       this.outdoors=bus(c,this.channels.sfx)
-      this.loadBank('effects').then(([b,t])=>{this.effects=b;this.sounds=t})
-      this.voiceReady=this.loadBank('voix').then(([b,t])=>{this.voices=b;this.cues=t})
+      this.loadVoices()
+      this.load('effects').then(buffer=>{this.effects=buffer})
       this.beginScene()
     }
     if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{})
@@ -65,7 +74,8 @@ export class AudioGame {
 
   load(name) {
     if (!this.buffers.has(name)) {
-      const promise=fetch(base+name+'.mp3'+(name==='voix'?voiceVersion:name==='market'?'?v=4':''))
+      const version=name==='voix'||name==='market'||name.startsWith('dispatch-') ? voiceVersion : ''
+      const promise=fetch(base+name+'.mp3'+version)
         .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
         .then(raw=>this.decoder
           ? this.decoder.decodeAudioData(raw.slice(0)).catch(()=>this.ctx.decodeAudioData(raw))
@@ -79,9 +89,17 @@ export class AudioGame {
     return this.buffers.get(name)
   }
 
-  loadBank(name) {
-    const times=fetch(base+name+'.json'+(name==='voix'?voiceVersion:'')).then(r=>r.json()).catch(()=>null)
-    return Promise.all([this.load(name),times])
+  loadVoices() {
+    // load() coalesces in-flight requests and drops failed downloads. Reuse
+    // the same bank for conversations and the five voices on the bingo card.
+    if(!this.voices && !this.loadingVoices) {
+      this.loadingVoices=true
+      this.voiceReady=this.load('voix').then(buffer=>{
+        this.voices=buffer
+        this.loadingVoices=false
+      })
+    }
+    return this.voiceReady
   }
 
   mix(levels={}) {
@@ -94,7 +112,7 @@ export class AudioGame {
       gain.cancelScheduledValues(this.ctx.currentTime)
       if(value===0)gain.value=0
       else set(gain,value,this.ctx.currentTime,.012)
-      if(k==='voices' && (value===0 || this.utterance))this.stopVoice()
+      if(k==='voices' && value===0){this.stopVoice();this.endReplay()}
     }
   }
 
@@ -139,7 +157,7 @@ export class AudioGame {
     const keep=new Set(['voix','effects',theme])
     if(boss){
       keep.add('duel')
-      if(!this.duelBank)this.loadBank('duel').then(([b,t])=>{this.duelBank=b;this.duelCues=t})
+      if(!this.duelBank)this.load('duel').then(buffer=>{this.duelBank=buffer})
     }
     if(ride||defense||boss)keep.add('market').add(skies[region])
     if(ride&&!escape)keep.add('dispatch-'+region)
@@ -149,6 +167,7 @@ export class AudioGame {
     // all six scores, three sets of weather and the four bicycle loops.
     for(const k of this.buffers.keys())if(!keep.has(k))this.buffers.delete(k)
     if(!busLevel[mode])return
+    if(this.mixLevels.voices && !this.muted)this.loadVoices()
 
     const themeReady=this.layer(scene,theme,this.score,busLevel[mode])
     themeReady.then(track=>{if(scene===this.scene)this.track=track})
@@ -159,7 +178,7 @@ export class AudioGame {
       for(const source of wheels)this.layer(scene,source,this.outdoors,0,true)
       if(boss||escape)return
       this.load('dispatch-'+region).then(buffer=>{
-        if(!buffer||this.scene!==scene||c.currentTime-now>1.3||!this.canSpeak())return
+        if(!buffer||this.scene!==scene||this.pendingVoice||c.currentTime-now>1.3||!this.canSpeak())return
         this.dialogue(buffer,0,buffer.duration,1,.6,true)
       })
     } else {
@@ -229,8 +248,7 @@ export class AudioGame {
   }
 
   stopVoice() {
-    if(this.utterance)window.speechSynthesis?.cancel()
-    this.utterance=null
+    this.pendingVoice=null
     this.voice?.stop()
     this.voice=null
     this.nextVoice=0
@@ -286,7 +304,7 @@ export class AudioGame {
     // A separate short-lived audio graph leaves the game and its music frozen.
     const c=this.paused?(this.replayContext=new (window.AudioContext||window.webkitAudioContext)()):this.ctx
     if(c.state!=='running')await c.resume()
-    await this.voiceReady
+    await this.loadVoices()
     const cue=this.cues?.[text]?.[variant]
     if(!cue||!this.voices||this.replayId!==id||this.muted)return 0
     const player=c.createBufferSource()
@@ -298,32 +316,26 @@ export class AudioGame {
     return cue[1]
   }
 
-  speak(text,variant=0,spoken=text) {
+  speak(text,variant=0,onDelayedStart) {
     if(!this.canSpeak()||!text)return
-    const cue=this.cues?.[text]?.[variant]
-    if(this.voice)this.stopVoice()
-    if(cue&&this.voices){
-      const rate=1+.032*Math.sin(variant*2.7+this.ctx.currentTime)
-      this.dialogue(this.voices,cue[0],cue[1],rate)
-      return cue[1]/rate
+    const cue=this.cues[text]?.[variant]
+    if(!cue)return
+    const [offset,length]=cue
+    if(this.voice||this.pendingVoice)this.stopVoice()
+    if(this.voices) {
+      this.dialogue(this.voices,offset,length,1)
+    } else {
+      // Only a matching ElevenLabs take may play. If the file arrives late,
+      // keep the caption and never read an old line over the next scene.
+      const request=this.pendingVoice={until:this.ctx.currentTime+1.6}
+      this.loadVoices().then(()=>{
+        if(this.pendingVoice!==request)return
+        this.pendingVoice=null
+        if(!this.voices||this.ctx.currentTime>request.until||!this.canSpeak())return
+        this.dialogue(this.voices,offset,length,1)
+        onDelayedStart?.(length)
+      })
     }
-    // A disconnected or unsupported decoder may use an installed French
-    // voice. No remote speech service or unrelated default language.
-    const speech=window.speechSynthesis
-    if(!speech || speech.speaking || !window.SpeechSynthesisUtterance)return
-    const voices=speech.getVoices().filter(v=>v.localService&&/^fr[-_]/i.test(v.lang))
-    if(!voices.length)return
-    const u=new SpeechSynthesisUtterance(spoken)
-    u.voice=voices[variant]||voices[variant===1||variant===2?1:0]||voices[0]
-    u.lang=u.voice.lang
-    u.pitch=[.88,1.08,1.01,.8,.93][variant]??1
-    u.rate=1.08
-    u.volume=.7*this.mixLevels.voices
-    this.utterance=u
-    u.onend=u.onerror=()=>{if(this.utterance===u)this.utterance=null}
-    speech.speak(u)
-    const length=Math.max(1.7,spoken.length/15)
-    this.duck(length)
     return length
   }
 

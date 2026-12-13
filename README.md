@@ -10,13 +10,19 @@ Jeu satirique en français pour navigateur. La campagne se déroule en onze épr
 | Pont-l’Évêque | Évasion du loto, buffet à volonté, Chantal |
 | Chamonix | Valises de Bernard, Monique des Glaces |
 
-Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce de 1 min 12 montre les onze épreuves et fait entendre treize répliques. Le lecteur de `bande-annonce.html` permet d’accéder directement aux séquences, par exemple [la descente à 0:27](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#descente) ou [le bal à 0:31](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#bal).
+Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce de 30 secondes montre les onze épreuves et fait entendre sept répliques. Le lecteur de `bande-annonce.html` permet d’accéder directement aux séquences, par exemple [la descente à 0:10](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#descente) ou [le bal à 0:12](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#bal).
+
+## Doublage ElevenLabs
+
+Les cinq personnages, les trois appels radio et la foule utilisent uniquement des prises ElevenLabs v3 enregistrées en français. Le lecteur du bingo et les scènes de jeu puisent dans la même banque de 125 répliques. La vitesse de lecture des répliques est fixe. En cas de problème réseau, le jeu conserve les sous-titres et réessaie de charger le fichier à la réplique suivante. Il ne fait jamais appel à la synthèse vocale de l’appareil.
+
+Vite incorpore les repères de `src/cues/` dans le JavaScript. Le site fonctionne donc aussi quand Plesk interdit le téléchargement des fichiers JSON. Les MP3 sont inclus et aucune clé n’est nécessaire.
 
 ## Déploiement Plesk
 
 ### Installation par ZIP
 
-Dans le gestionnaire de fichiers Plesk, extraire le contenu de `retraitesgeantes-plesk.zip` dans `httpdocs/retraitesgeantes/` si la racine du site est `httpdocs`. Vérifier que `index.html`, `bande-annonce.html` et le dossier `assets/` se trouvent directement dans ce répertoire. Ouvrir ensuite [le jeu](https://vincentflibustier.com/retraitesgeantes/) et [la bande-annonce](https://vincentflibustier.com/retraitesgeantes/bande-annonce.html). Conserver le ZIP des sources en dehors de la racine publique.
+Dans le gestionnaire de fichiers Plesk, extraire le contenu de `Retraites-Geantes-Plesk-ElevenLabs-30s.zip` dans `httpdocs/retraitesgeantes/` si la racine du site est `httpdocs`. Vérifier que `index.html`, `bande-annonce.html` et le dossier `assets/` se trouvent directement dans ce répertoire. Ouvrir ensuite [le jeu](https://vincentflibustier.com/retraitesgeantes/) et [la bande-annonce](https://vincentflibustier.com/retraitesgeantes/bande-annonce.html). Conserver le ZIP des sources en dehors de la racine publique.
 
 ### Déploiement par Git
 
@@ -98,7 +104,7 @@ npm run preview
 
 La commande de compilation produit `dist/`. Les suites Playwright de `npm test` utilisent Chromium. Définir la variable `CHROMIUM` avec le chemin du navigateur si nécessaire ou lancer `npx playwright install chromium`. Les tests accélèrent la simulation et ne calculent que les images observées. Ils couvrent les trois étapes, les défaites, les entrées clavier et tactiles, une manette simulée, la sauvegarde, le mode photo, les trois combats et la lecture des 125 prises du bingo et les épreuves supplémentaires. La variable facultative `CAPTURES` désigne un dossier existant pour les captures. Pour mettre à jour le site après une modification de `main`, publier le contenu de `dist/` à la racine de la branche `plesk`.
 
-Le rendu utilise Three.js et WebGL 2. Le mode Cinéma ajoute occlusion ambiante, halos et étalonnage colorimétrique. Les villages et les places utilisent des groupes d’objets instanciés pour limiter le coût du rendu. Le coursier et son vélo sont produits dans Blender avec `blender --background --python art/cyclist.py`. Le modèle exporté est déjà inclus. Les personnages, décors et stands utilisent des maillages procéduraux. Le dossier `art/` contient aussi les générateurs de la partition, des voix et du lettrage. Les illustrations du menu, des étapes et des dialogues sont générées avec une IA. Voir les [crédits des voix](public/sounds/credits.txt) et les [licences](public/licences).
+Le rendu utilise Three.js et WebGL 2. Le mode Cinéma ajoute occlusion ambiante, halos et étalonnage colorimétrique. Les villages et les places utilisent des groupes d’objets instanciés pour limiter le coût du rendu. Le coursier et son vélo sont produits dans Blender avec `blender --background --python art/cyclist.py`. Le modèle exporté est déjà inclus. Les personnages, décors et stands utilisent des maillages procéduraux. Le dossier `art/` contient aussi les scripts de création de la partition et du lettrage et de montage des prises audio. Les illustrations du menu, des étapes et des dialogues sont générées avec une IA. Voir les [crédits des voix](public/sounds/credits.txt) et les [licences](public/licences).
 
 ## Chiffres et fiction
 

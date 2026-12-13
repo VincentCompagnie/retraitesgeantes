@@ -5,7 +5,6 @@ import {controller} from './controller.js'
 import {photoMode} from './photo.js'
 import {settings,writeBadge,checkpoint,saved,stars,record,points,weatherNames,weatherIcons,number,chapterList,rating,preferences} from './profile.js'
 import {refreshIcons,icon} from './icons.js'
-import {spoken} from './bingo.js'
 import {showCard} from './card.js'
 import {bosses} from './bosses.js'
 import {stages,personas,portrait,found,read,save,nextLine} from './story.js'
@@ -266,12 +265,12 @@ function bossBrief(){
 function say(type,alias){
   if(voiceTime>0||(sound.ctx&&!muted&&settings.voices&&!sound.canSpeak()))return
   const b=$('#dialogue');if(!b)return
-  const {text,index}=nextLine()
+  const {text}=nextLine()
   const [name,,variant]=personas[type]
   b.innerHTML=portrait(type)+'<div><strong>'+(alias||name)+'</strong><span>« '+text+' »</span></div>'
   b.hidden=false
-  const duration=sound.speak(text,variant,spoken[index])
-  voiceTime=Math.max(2.1,duration||text.length/16)+.2
+  const holdCaption=seconds=>{voiceTime=Math.max(2.1,seconds||text.length/16)+.2}
+  holdCaption(sound.speak(text,variant,holdCaption))
 }
 async function start(which,intro=false){
   modal({kicker:'Étape 0'+(level+1),heading:(phaseName[which]||special[which].heading)+'…',body:'<div class="loading"></div>'})

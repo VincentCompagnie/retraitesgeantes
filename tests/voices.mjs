@@ -10,6 +10,11 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM || (exi
 try{
   const p=await browser.newPage({viewport:{width:1366,height:800}})
   const errors=[]
+  // The host serves the MP3s but forbids public JSON files under sounds/.
+  await p.route('**/sounds/*.json*',route=>route.fulfill({status:403,body:'Forbidden'}))
+  await p.addInitScript(()=>{
+    Object.defineProperty(window,'speechSynthesis',{get(){throw new Error('System speech is forbidden')}})
+  })
   p.on('pageerror',err=>errors.push(err.message))
   p.on('response',resp=>{if(resp.status()>=400)errors.push(resp.url())})
   await p.addInitScript(()=>localStorage.setItem('rg1.bingo',JSON.stringify(Array.from({length:25},(_,i)=>i))))
@@ -41,7 +46,7 @@ try{
         if(!samples.some(s=>Math.abs(s)>.1))throw new Error('Prise silencieuse')
         audio.stopVoice()
         const duration=audio.speak(text,v)
-        if(audio.voice?.buffer!==audio.voices||Math.abs(duration*audio.voice.playbackRate.value-len)>.001)throw new Error(text)
+        if(audio.voice?.buffer!==audio.voices||audio.voice.playbackRate.value!==1||duration!==len)throw new Error(text)
       }
     }
     audio.stopVoice()
@@ -55,6 +60,32 @@ try{
     return seen
   })
   assert.deepEqual(rows.sort(),[...lines].sort())
+  // A slow or missing file must never select another voice. A paused or
+  // abandoned scene must never start a late line in the next scene.
+  const loading=await p.evaluate(async()=>{
+    const audio=window.audioTest, bank=audio.voices
+    const original=audio.load.bind(audio)
+    let resolve, plays=0
+    audio.load=name=>name==='voix'?new Promise(r=>{resolve=r}):original(name)
+    const test=async(buffer,cancel)=>{
+      audio.stopVoice()
+      audio.voices=null
+      audio.speak('Voleurs !',1,()=>{plays++})
+      cancel?.()
+      resolve(buffer)
+      await audio.voiceReady
+      return audio.voice?.buffer===bank
+    }
+    const failed=await test(null)
+    const cancelled=await test(bank,()=>audio.mute(true))
+    audio.mute(false)
+    const arrived=await test(bank)
+    audio.stopVoice()
+    audio.load=original
+    const radio=await Promise.all([0,1,2].map(n=>audio.load('dispatch-'+n)))
+    return {failed,cancelled,arrived,plays,radio:radio.every(b=>b?.duration>1)}
+  })
+  assert.deepEqual(loading,{failed:false,cancelled:false,arrived:true,plays:1,radio:true})
   await p.reload()
   await p.click('#bingo')
   assert.equal(await p.locator('.marked').count(),25)

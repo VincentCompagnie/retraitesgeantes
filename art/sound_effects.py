@@ -1,7 +1,7 @@
 """One stereo bank of original cues. Regenerate with python3 art/sound_effects.py."""
 import json
 import numpy as np
-from sound_scenery import add, bell, noise, seconds, SR, TAU, OUT, room, write
+from sound_scenery import add, bell, noise, seconds, SR, TAU, CUES, room, write
 
 # Times are in seconds. Attack and release live inside each cue so that even a
 # twenty-tower volley costs only a single short buffer source per audible event.
@@ -212,4 +212,4 @@ for i,n in enumerate((293.6,277.2,261.6,220)):
     q.tone(i*.31,length,n/2,n*.464,.83,-.18,.042,1.24,True)
 save('lose',q,.715,.36,.78)
 write('effects',np.concatenate(frames),'128k',normalize=0)
-(OUT/'effects.json').write_text(json.dumps(regions)+'\n')
+(CUES/'effects.json').write_text(json.dumps(regions)+'\n')

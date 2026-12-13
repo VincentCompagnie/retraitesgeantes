@@ -1,5 +1,5 @@
 import './card.css'
-import {lines,spoken} from './bingo.js'
+import {lines} from './bingo.js'
 import {found,portrait,personas,voiceTypes} from './story.js'
 import {icon} from './icons.js'
 
@@ -88,7 +88,7 @@ export function showCard(modal,back,sound,playing){
     status.textContent=names[voice]+' au micro'
     voices[voice].classList.add('listening')
     let duration=0
-    try{duration=await sound.replay(lines[selected],voice,spoken[selected])}catch{}
+    try{duration=await sound.replay(lines[selected],voice)}catch{}
     if(id!==request)return
     if(!duration)status.textContent='Vérifiez le son et le volume des voix'
     timer=setTimeout(ready,duration>0?duration*1000:2400)

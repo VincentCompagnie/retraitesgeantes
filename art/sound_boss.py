@@ -7,7 +7,7 @@ from functools import lru_cache
 import json
 import numpy as np
 from scipy import signal
-from sound_scenery import add, bell, noise, seconds, SR, TAU, OUT, room, write
+from sound_scenery import add, bell, noise, seconds, SR, TAU, CUES, room, write
 
 rng = np.random.default_rng(2029)
 STEP = 60/160/4        # semi-quavers
@@ -378,10 +378,10 @@ def effects():
     save('fury',q,.752,.35)
 
     write('duel',np.concatenate(clips),'144k',normalize=0)
-    (OUT/'duel.json').write_text(json.dumps(regions)+'\n')
+    (CUES/'duel.json').write_text(json.dumps(regions)+'\n')
 
 
 if __name__=='__main__':
-    OUT.mkdir(exist_ok=True,parents=True)
+    CUES.mkdir(exist_ok=True,parents=True)
     effects()
     score()

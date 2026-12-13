@@ -105,7 +105,7 @@ def generate(folder):
                         np.max(np.abs(clip[:guard])) > .006 or np.max(np.abs(clip[-guard:])) > .006):
                     raise ValueError(f'Check recording for {actor}: {line}')
         bank.replace(OUT / bank.name)
-        index.replace(OUT / index.name)
+        index.replace(ROOT / 'src' / 'cues' / index.name)
     print(f'{len(inputs)} takes, {pos / RATE:.2f} seconds, '
           f'{(OUT / "voix.mp3").stat().st_size / 1e6:.2f} MB')
 

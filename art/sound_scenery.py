@@ -1,8 +1,9 @@
 """Generate adaptive sound beds, radio idents and movement layers offline.
 
-python3 art/sound_scenery.py folder-containing-the-siwis-model
-See sound_voices.py for dependencies. The crowd uses the rendered local
-bingo voices, layered with shifted formants and outdoor early reflections.
+python3 art/sound_scenery.py path-to-recorded-radio-takes
+Requires NumPy, SciPy and ffmpeg. Radio takes are the three French
+ElevenLabs v3 MP3 recordings, radio-0.mp3 to radio-2.mp3. The market
+crowd uses the rendered local bingo voices and outdoor reflections.
 """
 from pathlib import Path
 import json
@@ -13,6 +14,7 @@ from scipy import signal
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'public'/'sounds'
+CUES = ROOT/'src'/'cues'
 SR = 32000
 TAU = np.pi*2
 rng = np.random.default_rng(2027)
@@ -75,7 +77,7 @@ def street():
     # Market walla. Many half-heard conversations far enough away to leave
     # a clear centre for the delivery reactions.
     crowd = np.zeros((len(t),2))
-    cues = list(json.loads((OUT/'voix.json').read_text()).values())
+    cues = list(json.loads((CUES/'voix.json').read_text()).values())
     for i in range(148):
         start, length = cues[rng.integers(len(cues))][i%len(cues[0])]
         clip = voices[round(start*SR):round((start+length)*SR)]
@@ -154,24 +156,34 @@ def motion():
         write(label,track,'96k')
 
 
-def radio(model_folder):
-    from sound_voices import say, PiperVoice
-    voice = PiperVoice.load(model_folder/'fr_FR-siwis-medium.onnx')
-    for i,line in enumerate(['Saint Rémy, à vous', 'Pont-l’Évêque, sous la pluie', 'Chamonix, attention au verglas']):
-        speech = signal.resample_poly(say(voice,line,1),SR,24000)
-        speech = signal.sosfilt(signal.butter(3,[315,3450],btype='bandpass',fs=SR,output='sos'),speech)
-        speech = np.tanh(speech*3.1)
+def radio(takes):
+    # The same control room for all three regions. Preserve the voice's
+    # natural timing and only colour it slightly to suggest a radio.
+    for i in range(3):
+        path = takes/f'radio-{i}.mp3'
+        raw = subprocess.check_output(['ffmpeg','-v','error','-i',str(path),
+                                       '-ac','1','-ar',str(SR),'-f','f32le','-'])
+        speech = np.frombuffer(raw, dtype='<f4')
+        block = SR//100
+        frames = np.pad(speech, (0, -len(speech) % block)).reshape(-1, block)
+        level = np.sqrt(np.mean(frames**2, axis=1))
+        edges = np.flatnonzero(level > max(.005, .07*level.max()))
+        if not len(edges):
+            raise ValueError(f'Silent radio recording: {path}')
+        speech = speech[max(0,edges[0]-6)*block:(edges[-1]+12)*block]
+        speech = signal.sosfilt(signal.butter(2,[150,6900],btype='bandpass',fs=SR,output='sos'),speech)
+        speech = np.tanh(speech * min(6, .24/np.std(speech)))
         n = len(speech)+round(SR*.57)
         out = np.zeros((n,2))
         u = seconds(.175)
         for start in [0,n/SR-.19]:
             click = noise(u,470,5100)*np.exp(-26*u)
-            add(out,click,start,.45)
+            add(out,click,start,.14)
         u=seconds(.075)
         for j,hz in enumerate((880,1320)):
-            add(out,np.sin(TAU*hz*u)*np.sin(np.pi*u/.075),.043+.08*j,.38)
+            add(out,np.sin(TAU*hz*u)*np.sin(np.pi*u/.075),.043+.08*j,.14)
         add(out,speech,.212)
-        write('dispatch-'+str(i),room(out,.246,.14),'80k',.235)
+        write('dispatch-'+str(i),room(out,.20,.10,loop=False),'128k',.167)
 
 if __name__ == '__main__':
     street()
