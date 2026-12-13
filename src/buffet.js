@@ -263,6 +263,10 @@ function cruiseDeck(api){
   function resize(){
     stage.resize()
     portrait=camera.aspect<.93
+    // Crop the panoramic cloud layer horizontally in portrait.
+    const span=Math.min(1,camera.aspect*.5)
+    scene.background.repeat.x=span
+    scene.background.offset.x=.5*(1-span)
     camera.position.set(0,1.73,2.77)
     camera.lookAt(0,portrait?1.081:1.102,0)
     camera.fov=portrait?43:39
