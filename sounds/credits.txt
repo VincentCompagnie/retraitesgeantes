@@ -2,9 +2,12 @@ Retraites géantes • Musique et voix
 
 Partition originale, arrangements et bruitages de synthèse créés pour le jeu.
 
-Les répliques du bingo et les appels radio ont été synthétisés hors ligne avec Piper.
-Le brouhaha du marché est un montage de ces voix.
-Les deux voix sont modulées, égalisées et mixées pour le jeu.
+Les 125 interprétations du bingo ont été synthétisées en français avec ElevenLabs v3.
+Bernard, Chantal, Monique, Gérard et Marcel ont chacun enregistré les 25 répliques.
+La foule du marché reprend des extraits de ces voix.
+Aucune requête au service de synthèse n’est effectuée pendant le jeu.
+
+Les appels radio et les annonces des arènes ont été synthétisés avec Piper.
 
 Voix féminine • fr_FR-siwis-medium
 https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium
