@@ -72,17 +72,35 @@
   margin:4px 0 0;
   text-wrap:pretty
 }
-.cardVoices{display:flex;gap:8px}
+.cardVoices{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  width:clamp(300px,38vw,365px);
+  gap:5px;
+}
 .cardVoices button{
-  font:700 17px var(--font);
-  gap:6px;padding:6px 9px 6px 6px;
-  border-radius:28px;background:#1a3b4c;
-  box-shadow:inset 0 0 0 1px #abc8d24a
+  position:relative;
+  flex-direction:column;
+  min-width:0;
+  gap:3px;
+  padding:4px 0;
+  font:700 15px/1.1 var(--font);
+  background:#193443;
+  border-radius:7px;
+  box-shadow:inset 0 0 0 1px #abc8d239;
 }
 .cardVoices .portrait{width:37px;border-width:2px}
-.cardVoices svg{color:var(--gold)}
+.cardVoices svg{
+  position:absolute;
+  top:25px;left:calc(50% + 5px);
+  color:var(--gold);
+  border-radius:50%;
+  background:var(--ink);
+  stroke-width:2.5;
+}
+.cardVoices [aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
 .cardVoices button.listening{color:var(--ink);background:var(--gold)}
-.cardVoices button.listening svg{color:inherit;animation:voicePulse .68s alternate infinite}
+.cardVoices button.listening svg{animation:voicePulse .68s alternate infinite}
 @keyframes voicePulse{to{transform:scale(.8);opacity:.5}}
 .boomer .quoteStrip p{width:270px;color:#c0dbe4;font-size:15px;line-height:1.24;margin:0}
 @media(hover:hover){
@@ -93,7 +111,7 @@
   .boomer .grid{grid-template-rows:auto repeat(5,1fr)}
   .boomer .grid button>small{display:inline}
   .boomer .grid button>span{display:none}
-  #panel.boomer .grid>div{font-size:clamp(14px,3.8vw,18px);min-height:clamp(47px,9vh,75px)}
+  #panel.boomer .grid>div{font-size:clamp(14px,3.8vw,18px);min-height:clamp(47px,8.5vh,75px)}
   .boomer .grid button{padding:3px}
   .boomer .marked button{padding-top:15px}
   .boomer .grid{gap:3px}
@@ -104,8 +122,8 @@
   .boomer .quoteStrip{padding:12px;flex-direction:column;align-items:stretch;gap:10px;min-height:162px}
   .boomer .quoteStrip p{width:100%;font-size:14px}
   .cardReadout blockquote{font-size:19px}
-  .cardVoices{justify-content:center}
-  .cardVoices button{flex:1;max-width:180px}
+  .cardVoices{width:min(390px,100%);align-self:center;gap:3px}
+  .cardVoices button{font-size:clamp(14px,3.8vw,16px)}
 }
 @media(max-height:635px) and (min-width:560px){
   #panel.boomer{padding:10px 12px}
@@ -117,10 +135,10 @@
   .boomer .quoteStrip{margin:0;padding:10px;flex-direction:column;align-items:stretch;gap:10px;justify-content:center}
   .boomer .quoteStrip p{width:100%;font-size:14px}
   .cardReadout{flex:none}
-  .cardVoices{flex-direction:column}
-  .cardVoices button{max-width:none;justify-content:flex-start;padding:4px 7px}
-  .cardVoices button svg{margin-left:auto}
-  .cardVoices .portrait{width:31px}
+  .cardVoices{width:100%;gap:3px}
+  .cardVoices .portrait{width:30px}
+  .cardVoices svg{top:21px;left:calc(50% + 2px);width:15px;height:15px}
+  .cardVoices button{font-size:14px}
 }
 
 @media(max-height:635px) and (max-width:559px){
@@ -132,6 +150,11 @@
   .boomer .marked svg{height:.76em;top:2px;right:2px}
   .boomer .quoteStrip{padding:8px;margin-top:8px;gap:6px;min-height:142px}
   .cardReadout blockquote{font-size:17px}
-  .cardVoices button{padding:4px 5px}
-  .cardVoices .portrait{width:30px}
+  .cardVoices .portrait{width:32px}
+  .cardVoices svg{top:21px;left:calc(50% + 3px)}
+}
+@media(max-height:635px) and (min-width:560px) and (max-width:825px){
+  .cardVoices{display:flex;flex-wrap:wrap;justify-content:center}
+  .cardVoices button{flex:0 1 31%;max-width:65px}
+  .cardReadout blockquote{font-size:17px}
 }

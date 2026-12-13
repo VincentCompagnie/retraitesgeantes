@@ -24,8 +24,8 @@ svg{width:1.2em;height:1.2em;flex-shrink:0}
 #system{position:absolute;right:max(3vw,env(safe-area-inset-right));top:max(3.8vh,env(safe-area-inset-top));display:flex;gap:12px;z-index:5}
 .round{width:clamp(43px,5.55vh,66px);aspect-ratio:1;border-radius:50%;border:1.5px solid #fff9ef87;background:#061622df;box-shadow:0 2px 5px #071a2522;backdrop-filter:blur(8px)}
 .round svg{width:51%;height:51%;stroke-width:2.2}
-.start{width:min(39vw,66vh);top:49%;left:5.25%;position:absolute;transform:translateY(-49%)}
-h1{transform:rotate(-5.4deg);filter:drop-shadow(-3px 7px 1px #0108119c);margin:0 0 7.3% -2%}
+.start{width:min(39vw,65vh);top:52%;left:7%;position:absolute;translate:0 -50%}
+h1{position:fixed;left:71%;top:51%;transform:translate(-50%,-50%) rotate(2.4deg);width:min(43vw,67vh);box-shadow:0 24px 54px #000b;border-radius:.35vw;overflow:hidden}
 h1 img{display:block;width:100%}
 nav{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,1.56vh,25px);padding-left:2%}
 .paint{width:64%;aspect-ratio:4;position:relative;isolation:isolate;transform:rotate(-2.2deg);text-transform:uppercase;font:400 clamp(24px,min(2.65vw,4.6vh),65px)/1 var(--title);letter-spacing:.035em;text-shadow:0 2px 0 #9c0e0e61;gap:.48em;filter:drop-shadow(0 5px 0 #590c0fb5) drop-shadow(0 3px 6px #0005);margin:0 0 2.2% -2%}

@@ -1,7 +1,8 @@
 // Music, voices and foley are rendered locally. The real-time graph only has
 // to move the sound sources and mix the layers, even during a crowded wave.
 const base = './sounds/'
-const busLevel = {menu:.42, ride:.53, defense:.54, boss:.54}
+const voiceVersion='?v=4'
+const busLevel = {menu:.42, ride:.53, defense:.54, boss:.54, downhill:.53, dance:.63, terminal:.46,loto:.47,buffet:.49,valises:.49}
 const routes = ['ride','ride-rain','ride-snow']
 const skies = ['sun','rain','snow']
 const wheels = ['motor','cassette','tyres','wind']
@@ -64,7 +65,7 @@ export class AudioGame {
 
   load(name) {
     if (!this.buffers.has(name)) {
-      const promise=fetch(base+name+'.mp3'+(name==='voix'||name==='market'?'?v=3':''))
+      const promise=fetch(base+name+'.mp3'+(name==='voix'?voiceVersion:name==='market'?'?v=4':''))
         .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
         .then(raw=>this.decoder
           ? this.decoder.decodeAudioData(raw.slice(0)).catch(()=>this.ctx.decodeAudioData(raw))
@@ -79,7 +80,7 @@ export class AudioGame {
   }
 
   loadBank(name) {
-    const times=fetch(base+name+'.json'+(name==='voix'?'?v=3':'')).then(r=>r.json()).catch(()=>null)
+    const times=fetch(base+name+'.json'+(name==='voix'?voiceVersion:'')).then(r=>r.json()).catch(()=>null)
     return Promise.all([this.load(name),times])
   }
 
@@ -133,15 +134,15 @@ export class AudioGame {
     this.last={}
     const scene=this.scene={mode,region,layers:{},heat:0,speed:0,elapsed:0,chain:0}
     this.track=null
-    const ride=mode==='ride',defense=mode==='defense',boss=mode==='boss'
-    const theme=ride?routes[region]:boss?'boss-fight':mode
+    const escape=mode==='downhill',ride=mode==='ride'||escape,defense=mode==='defense',boss=mode==='boss'
+    const theme=mode==='dance'?'bal-'+region:escape?'descente':ride?routes[region]:boss?'boss-fight':mode
     const keep=new Set(['voix','effects',theme])
     if(boss){
       keep.add('duel')
       if(!this.duelBank)this.loadBank('duel').then(([b,t])=>{this.duelBank=b;this.duelCues=t})
     }
     if(ride||defense||boss)keep.add('market').add(skies[region])
-    if(ride)keep.add('dispatch-'+region)
+    if(ride&&!escape)keep.add('dispatch-'+region)
     if(ride||boss)wheels.forEach(k=>keep.add(k))
     if(defense)keep.add('tension')
     // Keep only this scene's decoded audio. A full campaign should not retain
@@ -156,7 +157,7 @@ export class AudioGame {
     this.layer(scene,skies[region],this.outdoors,[.109,.158,.131][region])
     if(ride||boss){
       for(const source of wheels)this.layer(scene,source,this.outdoors,0,true)
-      if(boss)return
+      if(boss||escape)return
       this.load('dispatch-'+region).then(buffer=>{
         if(!buffer||this.scene!==scene||c.currentTime-now>1.3||!this.canSpeak())return
         this.dialogue(buffer,0,buffer.duration,1,.6,true)
@@ -178,7 +179,7 @@ export class AudioGame {
     const player=c.createBufferSource(), envelope=bus(c,destination,0)
     const pan=steer&&c.createStereoPanner ? c.createStereoPanner() : null
     player.buffer=buffer
-    player.loop=true
+    player.loop=scene.mode!=='dance'
     if(pan)player.connect(pan).connect(envelope)
     else player.connect(envelope)
     const layer=scene.layers[name]={player,envelope,pan,start}
@@ -204,7 +205,7 @@ export class AudioGame {
 
   ride(dt,speed,steer,boost) {
     const s=this.scene
-    if(!s||!['ride','boss'].includes(s.mode)||this.paused)return
+    if(!s||!['ride','boss','downhill'].includes(s.mode)||this.paused)return
     // Limit parameter traffic on fast displays. Interpolate on the audio
     // clock, so a stuttering video frame never produces a pitch step.
     s.elapsed+=Math.max(.001,dt||0)
@@ -299,8 +300,7 @@ export class AudioGame {
 
   speak(text,variant=0,spoken=text) {
     if(!this.canSpeak()||!text)return
-    const index=Math.abs(Math.round(variant))%2||0
-    const cue=this.cues?.[text]?.[index]
+    const cue=this.cues?.[text]?.[variant]
     if(this.voice)this.stopVoice()
     if(cue&&this.voices){
       const rate=1+.032*Math.sin(variant*2.7+this.ctx.currentTime)
@@ -314,9 +314,9 @@ export class AudioGame {
     const voices=speech.getVoices().filter(v=>v.localService&&/^fr[-_]/i.test(v.lang))
     if(!voices.length)return
     const u=new SpeechSynthesisUtterance(spoken)
-    u.voice=voices[index%voices.length]
+    u.voice=voices[variant]||voices[variant===1||variant===2?1:0]||voices[0]
     u.lang=u.voice.lang
-    u.pitch=index?1.08:.88
+    u.pitch=[.88,1.08,1.01,.8,.93][variant]??1
     u.rate=1.08
     u.volume=.7*this.mixLevels.voices
     this.utterance=u

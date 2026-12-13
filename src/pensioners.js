@@ -1341,19 +1341,19 @@ function royalCrown(head) {
   mesh.rotation.z=-.064
 }
 
-function build(type,v) {
+function build(type,v,dance=false) {
   const boss=type==='car'&&v===99
   const root=new T.Group()
-  const driving=type==='car', seated=type==='scooter'||driving
-  const walker=type==='walker', hunter=type==='hunter'
+  const driving=!dance&&type==='car', seated=!dance&&(type==='scooter'||driving)
+  const walker=!dance&&type==='walker', hunter=type==='hunter'
   const lady=walker||type==='scooter'
-  const coat=boss?0x632274:hunter ? 0x4c6035 : walker ? (v ? 0x356856 : 0x60682e)
+  const coat=boss?0x632274:hunter ? 0x4c6035 : type==='walker' ? (v ? 0x356856 : 0x60682e)
     : lady ? (v ? 0xda4772 : 0x9956b5) : (v ? 0x29716b : 0x364872)
   const pants=hunter ? 0x636139 : v ? 0x33394d : 0x684944
   if (boss) royalCar(root)
   else if (driving) car(root,v)
   if (walker) rollator(root,v)
-  if (type==='scooter') scooter(root,v)
+  if (!dance&&type==='scooter') scooter(root,v)
   const hips=new T.Group()
   hips.name='hips'
   root.add(hips)
@@ -1404,7 +1404,8 @@ function build(type,v) {
       arms(torso,[s*.218,.408,.036],elbow,hand,coat,s)
     } else {
       const arm=new Batch()
-      arms(arm,[0,0,0],[s*.106,-.252,-.015],[s*.094,-.209,.265],coat,s,type==='foot')
+      const hand=dance?[s*.094,-.366,.235]:[s*.094,-.209,.265]
+      arms(arm,[0,0,0],[s*.106,-.252,-.015],hand,coat,s,type==='foot')
       arm.mesh(hips,'arm'+s,s*.229,.419,.03)
     }
   }
@@ -1413,11 +1414,26 @@ function build(type,v) {
   // Only the runner wears a different beret in his alternate costume.
   // Reuse the same facial geometry for the other colour variants, while
   // keeping independent blink and jaw weights on every cloned mesh.
-  const existing=(boss||type==='foot') ? null : templates.get(type+(1-v))
+  const existing=(boss||dance||type==='foot') ? null : templates.get(type+(1-v))
   if(existing) body.add(existing.getObjectByName('head').clone())
   else {
     const head=new Batch()
     face(head,type,v)
+    if(dance){
+      // Round the eyes and lift the smile. The lenses follow the frames.
+      for(const {pos} of head.lenses?[head,head.lenses]:[head])
+        for(let i=0;i<pos.length;i+=3){
+          const x=abs(pos[i]), y=pos[i+1], z=pos[i+2]
+          if(z<120)continue
+          const eyes=(77-x)*.248*bell(((y-38)/79)**2,((x-80)/102)**2)
+          const smile=(48*bell((x-81)/44)+max(0,-y-124)*.5)*bell((y+138)/61,x/181)
+          pos[i+1]+=(eyes+smile)*min(1,(z-120)/40)
+        }
+      for(const [a,end] of head.iris)for(let i=a;i<end;i+=3)
+        head.pos[i]+=Math.sign(head.pos[i])*(head.pos[i+1]-22)*.235
+      for(const [a,end] of head.brows)for(let i=a;i<end;i+=3)
+        head.pos[i+1]+=28-abs(head.pos[i])*.19
+    }
     const skull=head.mesh(body,'head',0,.704,.117)
     skull.scale.setScalar(boss ? .00108:.00087)
     if(boss) royalCrown(skull)
@@ -1466,6 +1482,13 @@ function gait(parts,walker,phase,effort,stride) {
       parts['arm'+s+'Detail'].morphTargetInfluences[0]=.23+.72*effort*(.5-.5*swing)
     }
   }
+}
+
+// Preserve each costume and face but use the articulated standing rig.
+export function createDanceGuest(type) {
+  const key='dance:'+type
+  if(!templates.has(key))templates.set(key,build(type,0,true))
+  return templates.get(key).clone()
 }
 
 export function createPensioner(type,variant=0) {

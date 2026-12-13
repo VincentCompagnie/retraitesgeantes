@@ -1,8 +1,8 @@
 import {lines} from './bingo.js'
 export const stages = [
-  {name:'Saint-Rémy-de-Provence',region:'Provence',count:12,speed:6.8,spacing:16, waves:2},
-  {name:'Pont-l’Évêque',region:'Normandie',count:15,speed:7.6,spacing:15, waves:3},
-  {name:'Chamonix',region:'Haute-Savoie',count:18,speed:8.5,spacing:14, waves:3}
+  {name:'Saint-Rémy-de-Provence',region:'Provence',count:12,speed:6.8,spacing:16, waves:2,extra:[]},
+  {name:'Pont-l’Évêque',region:'Normandie',count:15,speed:7.6,spacing:15, waves:3,extra:['loto','buffet']},
+  {name:'Chamonix',region:'Haute-Savoie',count:18,speed:8.5,spacing:14, waves:3,extra:['valises']}
 ]
 export const cuts=[
   ['Protection des victimes','Bernard et Chantal passent chacun de 4 000 à 4 100 € par mois. Le foyer pour femmes victimes de violences ferme son accueil de nuit.'],
@@ -18,10 +18,13 @@ export const cuts=[
   ['Insertion','Henri a conservé sa hausse. Sa petite-fille a perdu sa bourse. Elle emménage chez lui jeudi.'],
   ['Hôpital','Le taux d’indexation est rétabli. Pour le taux d’encadrement à l’hôpital, merci de rappeler demain.']
 ]
+// Display name, portrait atlas frame and voice index in each line of voix.json.
 export const personas={
-  scooter:['Chantal',0,1], foot:['Bernard',1,0], walker:['Monique',2,1],
-  hunter:['Gérard',3,0],car:['Marcel',4,0],bike:['Le coursier',5,0]
+  foot:['Bernard',1,0], scooter:['Chantal',0,1], walker:['Monique',2,2],
+  hunter:['Gérard',3,3], car:['Marcel',4,4], bike:['Le coursier',5]
 }
+export const voiceTypes=Object.keys(personas).filter(type=>personas[type][2]!==undefined)
+  .sort((a,b)=>personas[a][2]-personas[b][2])
 export const portrait = (type)=>'<span class="portrait face'+personas[type][1]+'"></span>'
 export const read=(k,fallback)=>{
   try{return JSON.parse(localStorage.getItem('rg1.'+k))??fallback}catch{return fallback}

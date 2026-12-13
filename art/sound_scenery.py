@@ -77,7 +77,7 @@ def street():
     crowd = np.zeros((len(t),2))
     cues = list(json.loads((OUT/'voix.json').read_text()).values())
     for i in range(148):
-        start, length = cues[rng.integers(len(cues))][i%2]
+        start, length = cues[rng.integers(len(cues))][i%len(cues[0])]
         clip = voices[round(start*SR):round((start+length)*SR)]
         n = len(clip)
         x = np.interp(np.arange(0,n,rng.uniform(.78,1.3)),np.arange(n),clip)

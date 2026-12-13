@@ -27,21 +27,31 @@ try{
     const audio=window.audioTest
     const {nextLine}=await import('/src/story.js')
     await audio.voiceReady
-    const seen=[]
+    const seen=[],timeline=[]
+    if(Object.keys(audio.cues).length!==25)throw new Error('Grille de répliques incomplète')
     for(let n=0;n<25;n++){
       const {text}=nextLine()
       seen.push(text)
-      for(let v=0;v<=1;v++){
+      if(audio.cues[text]?.length!==5)throw new Error('Distribution incomplète pour '+text)
+      for(let v=0;v<5;v++){
         const [start,len]=audio.cues[text][v]
-        if(!start&&start!==0||len<.5||start+len>audio.voices.duration+.02)throw new Error('Repère audio incorrect')
+        if(!Number.isFinite(start+len)||start<0||len<.5||start+len>audio.voices.duration+.02)throw new Error('Repère audio incorrect')
+        timeline.push([start,len])
         const samples=audio.voices.getChannelData(0).subarray(start*audio.voices.sampleRate,(start+len)*audio.voices.sampleRate)
         if(!samples.some(s=>Math.abs(s)>.1))throw new Error('Prise silencieuse')
         audio.stopVoice()
         const duration=audio.speak(text,v)
-        if(audio.voice?.buffer!==audio.voices||Math.abs(duration-len)>.25)throw new Error(text)
+        if(audio.voice?.buffer!==audio.voices||Math.abs(duration*audio.voice.playbackRate.value-len)>.001)throw new Error(text)
       }
     }
     audio.stopVoice()
+    timeline.sort((a,b)=>a[0]-b[0])
+    let previousEnd=0
+    for(const [start,len] of timeline){
+      if(Math.abs(start-previousEnd)>.001)throw new Error('Décalage entre deux prises')
+      previousEnd=start+len
+    }
+    if(Math.abs(audio.voices.duration-previousEnd)>.08)throw new Error('Durée de la banque incorrecte')
     return seen
   })
   assert.deepEqual(rows.sort(),[...lines].sort())
@@ -51,6 +61,14 @@ try{
   await p.locator('.grid button').nth(18).click()
   await p.waitForFunction(()=>window.audioTest.replayPlayer)
   assert.match(await p.textContent('.cardReadout blockquote'),/Comment vivre/)
+  const names=['Bernard','Chantal','Monique','Gérard','Marcel']
+  const choices=p.locator('.cardVoices button')
+  assert.equal(await choices.count(),names.length)
+  for(const [i,name] of names.entries()){
+    await choices.nth(i).click()
+    await p.waitForFunction(()=>window.audioTest.replayPlayer)
+    assert.equal(await p.textContent('.cardReadout strong'),name+' au micro')
+  }
   if(process.env.CAPTURES)await p.screenshot({path:process.env.CAPTURES+'/bingo.jpg',quality:94})
   await p.click('.dismiss')
   assert.equal(await p.evaluate(()=>!!window.audioTest.replayPlayer),false)
@@ -70,7 +88,7 @@ try{
   assert.match(await p.textContent('#heading'),/Monique des Glaces/)
   assert.equal(await p.evaluate(()=>localStorage.getItem('rg1.progress')),null)
   assert.deepEqual(errors,[])
-  console.log('25 new bingo entries, 50 decoded voice cues, menu and paused playback, direct duel passed.')
+  console.log('25 new bingo entries, 125 decoded voice cues, menu and paused playback, direct duel passed.')
 }finally{
   await browser.close()
   await server.close()

@@ -17,7 +17,7 @@ const sound=new AudioGame(),keys=new Set()
 let game,mode='',level=0,paused=false,closeAction=null,last=0,voiceTime=0,muted=!!read('mute',false)
 let delivered=0,reports=[],loaded=null
 const control=controller(settings,keys)
-let photo=null,single=false,road={},town=null,duelOnly=false
+let photo=null,single=false,road={},town=null,duelOnly=false,soloPhase=false
 document.documentElement.classList.toggle('still',!settings.motion)
 sound.mix(settings)
 writeBadge()
@@ -94,6 +94,14 @@ function help(back=close){
       <div class="chapter"><h3>${icon('trophy')} 3. Le duel des géants</h3>
       <p>La mairie a tenu. Un géant débarque dans l’arène ! Tournez à vélo avec les flèches gauche et droite. Maintenez Espace ou l’enveloppe pour envoyer des avis à la chaîne. Le coursier vise tout seul.</p>
       <p>Sortez des zones rouges. Quand l’onde de choc arrive, appuyez sur Maj ou l’éclair. Une esquive au bon moment renforce le prochain avis. Quand le géant s’essouffle, les avis comptent double.</p></div>
+      <div class="chapter"><h3>${icon('bike')} 4. La grande échappée</h3>
+      <p>La caméra vous précède. Le panneau en bas annonce la prochaine rangée. Allez à gauche ou à droite pour viser les étoiles et les tremplins. Les croix signalent des caisses. Sautez les barrières avec Espace, ✕ / A ou le bouton vert. Chaque choc rapproche la foule. À zéro mètre, elle vous rattrape.</p></div>
+      <div class="chapter"><h3>${icon('music')} 5. Le bal des seniors</h3>
+      <p>Quand une note passe dans l’anneau, appuyez sur la flèche correspondante. Pour les bras en l’air, utilisez ↑, Espace ou ✕ / A. Réussissez au moins la moitié des pas.</p></div>
+      <div class="chapter"><h3>${icon('train-front')} 6. Le dernier TER</h3>
+      <p>Les trains doivent rejoindre les quais de même lettre. Touchez les aiguillages avant le passage du train ou utilisez les touches 1 à 3. Vous pouvez aussi choisir un aiguillage avec les flèches et le basculer avec Espace ou ✕ / A. La troisième erreur termine la partie.</p></div>
+      <div class="chapter"><h3>${icon('map')} Normandie et Haute-Savoie</h3>
+      <p>En Normandie, déjouez les énigmes du loto, servez les croisiéristes puis défiez Chantal. À Chamonix, inspectez les valises de Bernard et affrontez Monique. Les règles de chaque défi s’affichent avant le départ.</p><p>En partie libre, les six phases du circuit de Provence sont aussi disponibles sous la pluie normande et dans la neige de Chamonix.</p></div>
       <div class="chapter"><h3>${icon('gamepad-2')} Manette</h3>
       <p>Stick gauche pour diriger. ✕ / A pour distribuer ou valider, R2 pour le turbo et L2 pour freiner. En défense, utilisez la croix directionnelle pour viser, □ / X pour la vague, △ / Y pour la cloche. Dans l’arène, maintenez ✕ / A pour les avis et utilisez R2 pour esquiver. Options met en pause.</p></div>
       <p class="fine">Les répliques entendues remplissent votre grille de bingo. La collection reste sur cet appareil.</p>`,
@@ -112,6 +120,103 @@ function facts(back=close){
     <p class="fine">Rapports du Sénat sur les projets pour 2027 · <a target="_blank" rel="noopener" href="https://www.senat.fr/rap/l26-144-2/l26-144-25.html#toc49">Retraites, article 35</a> · <a target="_blank" rel="noopener" href="https://www.senat.fr/rap/l26-156-318/l26-156-3180.html">Mission Justice</a></p>
     <p class="fine">Un jeu de Vincent Flibustier · <a href="./sounds/credits.txt" target="_blank" rel="noopener">Crédits audio</a></p>`})
 }
+const later=['downhill','dance','terminal']
+const phaseName={ride:'La tournée',defense:'La défense',boss:'Le duel',downhill:'La grande échappée',dance:'Le bal des seniors',terminal:'Le dernier TER'}
+const danceNames=['Le slow des impôts','Disco Biscottes','Panique au thé dansant']
+function newBrief(phase){
+  const n=level,place=stages[n],order=later.indexOf(phase)
+  const next=stages[n+1]?.name||'le terminus'
+  const detail=[
+    [portrait('scooter'),'Chantal a appelé le club cycliste','« Après lui ! J’ai annulé l’aquagym pour ça ! »',
+      'Dévalez les '+[420,510,600][n]+' mètres avant que la foule vous rattrape. Le panneau annonce les trois files. Suivez les étoiles et les tremplins pour creuser l’écart. Évitez les croix rouges. Sautez les barrières quand le compte à rebours touche à sa fin.',
+      '<kbd>←</kbd><kbd>→</kbd> Changer de file <kbd>Espace</kbd> Sauter','Flèches pour changer de file, bouton vert pour sauter.','Stick gauche · File   ✕ / A · Sauter','Prendre la fuite','bike'],
+    [portrait('foot'),danceNames[n]+' · '+[108,120,132][n]+' BPM','« Tout le monde en piste ! Je veux voir qui connaît encore les pas ! »',
+      'Fondez-vous dans la foule. Appuyez sur la flèche indiquée au moment où elle traverse l’anneau blanc. Réussissez au moins la moitié des pas pour rejoindre la gare incognito.',
+      '<kbd>←</kbd><kbd>→</kbd> Pas de côté <kbd>↑</kbd> ou <kbd>Espace</kbd> Bras en l’air','Touchez la flèche correspondante au bon moment.','Croix directionnelle · Pas   ✕ / A · Bras en l’air','Entrer dans la danse','music'],
+    [portrait('walker'),'En route pour '+next,'« Les actifs peuvent bien attendre le prochain train, ils sont encore jeunes. »',
+      'Guidez chaque TER vers le quai de même lettre. Le tracé éclairé indique sa route. Basculez les aiguillages avant le passage de la locomotive. Il faut guider '+(6+n)+' trains sur '+(8+n)+'. La troisième erreur vous fait rater le départ.',
+      '<kbd>1</kbd> à <kbd>3</kbd> Aiguillages ou <kbd>←</kbd><kbd>→</kbd> Choisir <kbd>Espace</kbd> Basculer','Touchez les aiguillages numérotés pour changer de voie.','Croix directionnelle · Choisir   ✕ / A · Basculer','À vos aiguillages','train-front']
+  ][order]
+  const [face,title,quote,goal,kb,mobile,pad,button,symbol]=detail
+  if(phase==='dance'&&sound.ctx)sound.load('bal-'+n)
+  const back=soloPhase?()=>brief(n,true):menu
+  modal({kicker:place.name+'   ·   Phase 0'+(4+order)+' / 06',heading:phaseName[phase],back,
+    body:`<div class="dispatch">${face}<div><h3>${title}</h3><p>${quote}</p></div></div><p>${goal}</p>
+      <div class="desktopRules">${kb}</div><p class="mobileRules">${mobile}</p><p class="padRules">${pad}</p>`,
+    actions:[[button,()=>start(phase),symbol]]})
+}
+function directResult(win,result){
+  const {starsCaught,metres,danceHits,danceTotal,danceCombo,trains,missed}=result
+  const label=mode==='downhill'?[metres+' m','Descente',starsCaught,'Étoiles']:
+    mode==='dance'?[danceHits+'/'+danceTotal,'Pas réussis',danceCombo,'Meilleure série']:[trains+'/'+(8+level),'Bons quais',missed,'Erreurs']
+  const h=win?{downhill:'Vous les avez semés !',dance:'Incognito !',terminal:'En voiture !'}:
+    {downhill:'Ils vous ont rattrapé !',dance:'Démasqué !',terminal:'Train manqué !'}
+  const advice={downhill:'Regardez les trois cases en bas de l’écran. Passez sur les étoiles pour reprendre de l’avance. Sautez juste avant les barrières.',
+    dance:'Laissez venir les flèches dans le cercle blanc avant de faire le pas. La flèche du haut correspond aux bras en l’air.',
+    terminal:'Repérez la lettre du quai sur le train. Changez les aiguillages pour que le tracé éclairé mène au bon quai.'}
+  modal({kicker:stages[level].name+'   ·   '+phaseName[mode],heading:h[mode],body:`
+    <div class="result"><b>${label[0]}<small>${label[1]}</small></b><b>${label[2]}<small>${label[3]}</small></b>
+    <b>${number(result.chaseBonus??result.danceBonus??result.railBonus??0)}<small>Points</small></b></div>
+    ${!win?'<p>'+advice[mode]+'</p>':''}`,
+    actions:[[win?'Rejouer':'Réessayer',()=>start(mode),'rotate-ccw'],...(soloPhase?[['Choisir un défi',()=>brief(level,true),'map']]:[]),['Menu principal',menu,'home']]})
+}
+
+const special={
+  loto:{
+    heading:'L’évasion du loto',title:'Deux minutes avant le tirage',speaker:'scooter',
+    quote:'« Je garde la porte. Personne ne sort avant le gros lot ! »',
+    goal:'Fouillez le boulier, le carton et le panneau électrique. Chaque énigme donne un chiffre. Suivez les symboles du coffre pour composer le code, puis ouvrez la sortie avec la clé.',
+    action:'Fouiller la salle',icon:'tickets',tip:'Les symboles indiquent l’ordre des chiffres. Utilisez le bouton Indice si vous êtes bloqué.',
+    kb:'<kbd>Flèches</kbd> Choisir <kbd>Espace</kbd> Agir <kbd>I</kbd> Indice',touch:'Touchez les objets pour les examiner. Utilisez Indice pour obtenir un coup de pouce.'
+  },
+  buffet:{
+    heading:'Le buffet à volonté',title:'Un bateau, six plats, cinquante secondes',speaker:'foot',
+    quote:'« J’ai payé le supplément tout compris. Remettez-moi la même chose ! »',
+    goal:'Servez dix croisiéristes en 50 secondes. Reproduisez la commande de gauche à droite. Le dernier plat part tout seul. Une erreur entame la patience du client.',
+    action:'Ouvrir le buffet',icon:'coffee',tip:'Regardez le premier plat encore demandé et servez les plats dans l’ordre.',
+    kb:'<kbd>1</kbd> à <kbd>6</kbd> Plats ou <kbd>Flèches</kbd> Choisir <kbd>Espace</kbd> Servir',touch:'Touchez les plats dans l’ordre de la commande.'
+  },
+  valises:{
+    heading:'Les valises de Bernard',title:'Seize valises à la gare',speaker:'car',
+    quote:'« Du liquide ? C’est juste une bouteille de génépi pour les enfants ! »',
+    goal:'Au scanner, laissez passer les souvenirs. Si vous repérez des liasses de billets ou des lingots, saisissez la valise. Il faut prendre au moins 12 bonnes décisions sur 16 avant que le tapis ne les emporte.',
+    action:'Démarrer le tapis',icon:'briefcase',tip:'Saisissez les billets et les lingots. Laissez passer les autres souvenirs avant la fin du compte à rebours.',
+    kb:'<kbd>←</kbd> Laisser passer <kbd>→</kbd> Saisir',touch:'Touchez le bouton de gauche pour laisser passer, celui de droite pour saisir.'
+  }
+}
+function specialBrief(phase){
+  const info=special[phase]
+  const city=stages[level]
+  modal({kicker:city.name+'   ·   '+city.region,heading:info.heading,style:'mission place'+level,
+    body:`<div class="dispatch">${portrait(info.speaker)}<div><h3>${info.title}</h3><p>${info.quote}</p></div></div>
+      <p>${info.goal}</p><div class="desktopRules">${info.kb}</div><p class="mobileRules">${info.touch}</p>
+      <p class="padRules">${phase==='valises'?'Gauche · Laisser passer   Droite · Saisir':'Croix directionnelle · Choisir   ✕ / A · Valider'}</p>`,
+    actions:[[info.action,()=>start(phase),info.icon]],back:soloPhase?()=>brief(level,true):menu})
+}
+function specialResult(win,result){
+  const info=special[mode]
+  modal({kicker:info.heading,heading:win?'Défi réussi !':mode==='buffet'?'Service débordé !':mode==='valises'?'Bernard est passé !':'Salle verrouillée !',
+    body:'<p><strong>'+number(result[mode+'Bonus']||0)+' points</strong></p><p>'+(win?'Vous avez déjoué les plans des retraités.':info.tip)+'</p>',
+    actions:[[win?'Rejouer':'Réessayer',()=>start(mode),'rotate-ccw'],...(soloPhase?[['Choisir un défi',()=>brief(level,true),'map']]:[]),['Menu principal',menu,'home']]})
+}
+function freeBrief(n){
+  const city=stages[n]
+  const pick=phase=>()=>{soloPhase=true;special[phase]?specialBrief(phase):newBrief(phase)}
+  modal({kicker:'Partie libre   ·   '+city.region,heading:city.name,style:'mission place'+n+' shortcuts',
+    body:'<p>Faites le circuit complet de la tournée au TER ou lancez directement un défi. Votre campagne reste intacte.</p>',
+    actions:[['Circuit complet',()=>start('ride',true),'bike'],
+      ['Affronter le boss directement',()=>{duelOnly=true;bossBrief()},'trophy'],
+      ...later.map((key,i)=>[phaseName[key],pick(key),['bike','music','train-front'][i]]),
+      ...city.extra.map(key=>[special[key].heading,pick(key),special[key].icon])],back:chapterSelect})
+}
+function enterTown(n){
+  level=n;single=soloPhase=duelOnly=false;delivered=0;road={delivered:0,perfect:0,bonus:0,streak:0}
+  town={budget:0,calm:0,cuts:[],short:true}
+  const phase=stages[n].extra[0]
+  checkpoint(n,phase,reports,road,town)
+  specialBrief(phase)
+}
+
 function chapterSelect(){
   sound.music('menu')
   modal({kicker:'Partie libre',heading:'Choix de l’étape',back:menu,style:'routes',
@@ -119,33 +224,36 @@ function chapterSelect(){
   for(const b of panel.querySelectorAll('[data-jump]'))b.onclick=()=>brief(+b.dataset.jump,true)
 }
 function brief(n,free=false){
-  level=n;single=free;duelOnly=false
+  level=n;single=free;duelOnly=soloPhase=false
   if(n===0||free)reports=[]
   preload().catch(()=>{loaded=null})
   sound.music('menu')
+  if(free)return freeBrief(n)
   const s=stages[n]
   modal({kicker:'Étape 0'+(n+1)+' / 03   ·   '+s.region,heading:s.name,style:'mission place'+n,
     body:`<div class="missionInfo">
-       <span>${icon(weatherIcons[n])}${weatherNames[n]}</span><span>${icon('mail')}${s.count} maisons</span><span>${icon('landmark')}${s.waves} vagues · 1 boss</span></div>
+       <span>${icon(weatherIcons[n])}${weatherNames[n]}</span><span>${icon('mail')}${s.count} maisons</span><span>${icon('landmark')}6 phases</span></div>
     <div class="dispatch">${portrait('bike')}<div><h3>${['Avis de gel','La pluie des réclamations','Dernier avis avant dégel'][n]}</h3>
     <p>${['« Vous deviez toucher 2 050 € par mois. Vous resterez à 2 000 €. Merci de votre compréhension. »','« Les 50 € de hausse restent gelés. La mairie vous offre ses meilleurs vœux. »','« Pas de dégel pour vos 50 €, même au printemps. Les réclamations se font en mairie. »'][n]}</p></div></div>
     <p>Distribuez les avis et évitez les retraités. Visez le repère <strong class="perfectText">turquoise</strong> pour un lancer parfait. Chaque lettre rapporte un crédit pour la mairie.</p>
     <div class="desktopRules"><kbd>←</kbd><kbd>→</kbd> Diriger <kbd>↑</kbd> Turbo <kbd>↓</kbd> Freiner <kbd>Espace</kbd> Distribuer</div>
     <p class="mobileRules">Flèches pour diriger, éclair pour accélérer, main pour freiner et enveloppe pour distribuer.</p>
     <p class="padRules">Stick gauche · Direction   R2 · Turbo   L2 · Frein   ✕ / A · Distribuer</p>`,
-    actions:[['Partir en tournée',()=>start('ride',true),'bike'],...(free?[["Affronter le boss directement",()=>{duelOnly=true;bossBrief()},'trophy']]:n===0?[['Choisir une étape',chapterSelect,'map']]:[])],back:free?chapterSelect:menu})
+    actions:[['Partir en tournée',()=>start('ride',true),'bike'],['Choisir une étape',chapterSelect,'map']],back:menu})
 }
 function continueRun(){
   const state=saved()
   if(!state)return brief(0)
-  level=state.level;single=duelOnly=false;town=state.defense;reports=state.reports;road=state.ride;delivered=road.delivered
+  level=state.level;single=duelOnly=soloPhase=false;town=state.defense;reports=state.reports;road=state.ride;delivered=road.delivered
   if(state.phase==='ride')brief(level)
   else if(state.phase==='boss')bossBrief()
+  else if(special[state.phase])specialBrief(state.phase)
+  else if(later.includes(state.phase))newBrief(state.phase)
   else start('defense')
 }
 function bossBrief(){
   const {name,type}=bosses[level]
-  modal({kicker:(duelOnly?'Duel libre':'Mairie sauvée !')+'   ·   '+stages[level].name,
+  modal({kicker:(duelOnly?'Duel libre':town?.short?'Dernier obstacle':'Mairie sauvée !')+'   ·   '+stages[level].name,
     heading:name,style:'showdown',
     body:`<div class="dispatch">${portrait(type)}<div><h3>${['Le roi des pièces jaunes','La terreur du rond-point','La reine du déambulateur'][level]}</h3>
     <p>${['Bernard fait pleuvoir les euros. Faufilez-vous entre les pièces !','Son scooter de compétition fonce en ligne droite. Sortez de la trajectoire rouge !','Monique fait tomber des blocs de glace. Ne restez pas sur les cercles rouges !'][level]}</p></div></div>
@@ -166,16 +274,23 @@ function say(type,alias){
   voiceTime=Math.max(2.1,duration||text.length/16)+.2
 }
 async function start(which,intro=false){
-  modal({kicker:'Étape 0'+(level+1),heading:which==='ride'?'En selle…':which==='boss'?'Place au géant…':'Tous à la mairie…',body:'<div class="loading"></div>'})
+  modal({kicker:'Étape 0'+(level+1),heading:(phaseName[which]||special[which].heading)+'…',body:'<div class="loading"></div>'})
   game?.dispose();game=null;paused=false;keys.clear();sound.pause(false)
   mode=which
   try{
     const [stage,ride,defense,boss]=await preload()
+    const factory={ride:ride.createRide,boss:boss.createBoss,defense:defense.createDefense}
+    if(which==='downhill')factory.downhill=(await import('./downhill.js')).createDownhill
+    if(which==='dance')factory.dance=(await import('./dance.js')).createDance
+    if(which==='terminal')factory.terminal=(await import('./terminal.js')).createTerminal
+    if(which==='loto')factory.loto=(await import('./loto.js')).createLoto
+    if(which==='buffet')factory.buffet=(await import('./buffet.js')).createBuffet
+    if(which==='valises')factory.valises=(await import('./valises.js')).createValises
     await stage.initialize()
     hud.className=which
     sound.level(level)
     const api={hud,sound,keys,say,level,delivered,end,intro,settings,pad:control.pad,rumble:control.rumble}
-    game=which==='ride'?ride.createRide(api):which==='boss'?boss.createBoss(api):defense.createDefense(api)
+    game=factory[which](api)
     game.render()
   }catch(e){
     console.error(e);loaded=null
@@ -186,7 +301,7 @@ async function start(which,intro=false){
   close();home.hidden=true;pauseBtn.hidden=hud.hidden=false
   document.body.className='playing '+which
   game.resize();voiceTime=0;last=performance.now()
-  sound.music(mode);sound.play('bell')
+  sound.music(mode);if(mode!=='dance')sound.play('bell')
 }
 function end(win,result){
   paused=true;pauseBtn.hidden=true;keys.clear()
@@ -213,6 +328,19 @@ function end(win,result){
     bossBrief()
     return
   }
+  if(special[mode]){
+    if(!win||soloPhase){specialResult(win,result);return}
+    town={...town,...result,short:true}
+    const next=s.extra[s.extra.indexOf(mode)+1]||'boss'
+    checkpoint(level,next,reports,road,town)
+    if(next==='boss')bossBrief()
+    else specialBrief(next)
+    return
+  }
+  if(later.includes(mode)&&(!win||soloPhase)){
+    directResult(win,result)
+    return
+  }
   if(mode==='boss'&&!win){
     modal({kicker:bosses[level].name,heading:'Vélo hors service !',
       body:'<p>Le géant tient encore debout après '+result.hits+' avis. Sortez des zones rouges, puis utilisez l’esquive quand le cercle atteint votre vélo.</p>',
@@ -231,8 +359,15 @@ function end(win,result){
       actions:[['Choisir une étape',chapterSelect,'map'],['Rejouer le duel',()=>start('boss'),'rotate-ccw'],['Menu principal',menu,'home']]})
     return
   }
+  if((mode==='boss'&&!town.short)||mode==='downhill'||mode==='dance'){
+    town={...town,...result}
+    const next=later[later.indexOf(mode)+1]
+    if(!single)checkpoint(level,next,reports,road,town)
+    newBrief(next)
+    return
+  }
   result={...town,...result}
-  const report={...road,...result,delivered}
+  const report={...result,...road,delivered}
   const best=record(level,report)
   if(!single)reports[level]=report
   const final=!single&&level===stages.length-1
@@ -240,15 +375,24 @@ function end(win,result){
   if(final){
     save('best',Math.max(read('best',0),score))
     save('progress',null)
-  }else if(!single)checkpoint(level+1,'ride',reports,null)
+  }else if(!single)checkpoint(level+1,stages[level+1].extra[0],reports,null,{budget:0,calm:0,cuts:[],short:true})
+  if(report.short){
+    const summary=s.extra.map(key=>'<p>'+special[key].heading+' · <strong>'+number(report[key+'Bonus']||0)+' pts</strong></p>').join('')
+    modal({kicker:final?'Trois villes traversées':s.name,heading:final?'Tournée générale !':'Cap sur Chamonix !',style:'debrief',
+      body:`${rating(stars(report,level))}<div class="result"><b>${report.hits}<small>Avis au boss</small></b><b>${number(score)}<small>Points cumulés</small></b><b>${found.size}/25<small>Bingo</small></b></div>
+      ${summary}<p>${bosses[level].name} · <strong>${number(report.duelBonus)} pts</strong></p><p class="fine">${final?'Record de campagne · '+number(read('best',0))+' points':'À la gare, Bernard a oublié quelques millions dans ses bagages.'}</p>`,
+      actions:[[final?'Rejouer':'Étape suivante',()=>final?brief(0):enterTown(level+1),final?'rotate-ccw':'flag'],['Menu principal',menu,'home']]})
+    return
+  }
   const list=final?reports.flatMap(r=>r.cuts):result.cuts
-  modal({kicker:final?'Les trois mairies ont tenu':s.name+'   ·   Étape réussie',heading:final?'Tournée générale !':'Géant calmé !',style:'debrief',
+  modal({kicker:final?'Les trois mairies ont tenu':s.name+'   ·   Étape réussie',heading:final?'Tournée générale !':'En voiture !',style:'debrief',
     body:`${rating(stars(report,level))}
     <div class="result"><b>${result.budget} %<small>Budget restant</small></b><b>${number(score)}<small>Points${single?'':' cumulés'}</small></b><b>${found.size}/25<small>Bingo</small></b></div>
+    <p>${report.starsCaught} étoiles en descente, ${report.danceHits} pas dans le rythme et ${report.trains} TER à bon port.</p>
     <p><strong>${bosses[level].name} · +${number(report.duelBonus)} pts</strong><br>${report.boss?'<strong>Roi des retraites calmé · +500 pts</strong><br>':''}${final?'Record de campagne · '+number(read('best',0)):'Record de l’étape · '+number(best.score)} points</p>
     <p class="fine">Une étoile pour la mairie, une pour la tournée complète et une pour ${Math.floor(s.count/3)} lancers parfaits avec 80 % du budget préservé.</p>
     <h3>Arbitrages fictifs</h3>${list.length?'<div class="report">'+list.map(c=>'<p><strong>'+c[0]+'</strong> · '+c[1]+'</p>').join('')+'</div>':'<p>Aucune coupe. Le conseil municipal demande un recomptage.</p>'}`,
-    actions:[[single?'Choisir une étape':final?'Rejouer':'Étape suivante',single?chapterSelect:()=>brief(final?0:level+1),final?'rotate-ccw':'flag'],['Menu principal',menu,'home']]})
+    actions:[[single?'Choisir une étape':final?'Rejouer':'Étape suivante',single?chapterSelect:()=>final?brief(0):enterTown(level+1),final?'rotate-ccw':'flag'],['Menu principal',menu,'home']]})
 }
 function takePhoto(){
   close()
@@ -318,3 +462,17 @@ function frame(now){
   game.update(dt);game.render()
 }
 requestAnimationFrame(frame)
+
+// Share an individual challenge without touching campaign progress.
+function shortcut(){
+  const target=new Map([
+    ['descente',[0,'downhill']],['bal',[0,'dance']],['ter',[0,'terminal']],
+    ['loto',[1,'loto']],['buffet',[1,'buffet']],['valises',[2,'valises']]
+  ]).get(location.hash.slice(1))
+  if(!target||game)return
+  level=target[0];single=soloPhase=true;duelOnly=false
+  if(special[target[1]])specialBrief(target[1])
+  else newBrief(target[1])
+}
+window.addEventListener('hashchange',shortcut)
+shortcut()

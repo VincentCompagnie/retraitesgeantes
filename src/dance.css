@@ -1,0 +1,218 @@
+/* Le bal des seniors */
+#hud.dance{
+  --night:#0d0a21;--aqua:#45f5ff;--rose:#ff66b6;--lemon:#ffcf32;
+  --plate:linear-gradient(142deg,#271e43f5,#0e0a21f5 77%);
+  --note:clamp(39px,6.6vh,78px);
+  --foot:max(2.2vh,12px,env(safe-area-inset-bottom));
+  font-size:clamp(15px,2.25vh,26px)
+}
+.danceShade{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,#0b061e80,transparent 23%,transparent 68%,#0b061ed9),
+    radial-gradient(ellipse at center,transparent 52%,#0f04263b)
+}
+.danceScore,.danceInfo,.danceHint{
+  position:absolute;display:flex;align-items:center;
+  text-transform:uppercase;letter-spacing:.03em;line-height:1;
+  box-shadow:0 4px 15px #08051970;background:var(--plate);
+  border:1px solid #fff4;border-radius:.42em
+}
+.danceScore,.danceInfo{top:var(--g);min-height:3.85em}
+.danceScore{
+  left:var(--u);padding:.55em .9em;gap:.8em;
+  transform:skewX(-4deg);white-space:nowrap
+}
+.danceScore div{display:flex;align-items:baseline;color:#fff4d8;gap:.32em}
+.danceScore strong{font:400 1.65em/1.05 var(--title);color:var(--lemon)}
+.danceScore span{
+  padding:.42em 0 .42em .86em;border-left:1px solid #fff4;color:var(--aqua);
+  font-size:1.04em;font-weight:800
+}
+.danceScore .onFire{color:var(--rose);text-shadow:0 0 .53em #ff409d96}
+.danceInfo{
+  display:grid;grid-template-columns:1fr auto;column-gap:1.2em;row-gap:.36em;
+  --controls:calc(clamp(108px,15.6vh,162px) + 32px);
+  right:calc(var(--u) + var(--controls));transform:skewX(-4deg);
+  width:min(30vw,calc(42vw - var(--controls)),620px);
+  padding:.56em .86em .69em;border-bottom:2px solid #ffffff99
+}
+.danceInfo .song{grid-column:1;display:flex;gap:.7em;justify-content:space-between;align-items:center}
+.danceInfo .songTitle{display:flex;align-items:center;gap:.48em;font:400 1.05em/1.25 var(--title)}
+.danceInfo .songTitle svg{width:1em;height:1em;color:var(--aqua)}
+.danceInfo .tempo{color:#d8baff;font-size:.95em;white-space:nowrap}
+.danceGoal{
+  grid-column:2;grid-row:1/3;min-width:5.2em;
+  text-align:right;white-space:nowrap;display:grid;gap:.25em
+}
+.danceGoal span{font-size:.84em;color:#e3dafb}
+.danceGoal strong{font-size:1.22em;color:var(--lemon)}
+.danceMeter{background:#ffffff2e;border-radius:.2em;height:.44em;overflow:hidden}
+.danceMeter span{
+  display:block;height:100%;width:0;transition:width .12s;
+  background:linear-gradient(90deg,#eb42ff,#ff88ad,var(--lemon));
+  box-shadow:inset 0 1px #fff6
+}
+.danceInfo.qualified .danceGoal strong,.danceInfo.qualified .danceGoal span{color:var(--aqua)}
+.danceInfo.qualified .danceMeter span{background:linear-gradient(90deg,#24beed,var(--aqua))}
+.danceDeck{
+  position:absolute;bottom:var(--foot);width:min(78vw,109vh,1200px);
+  left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:clamp(11px,1.8vh,22px)
+}
+.danceLane{
+  position:relative;width:100%;height:calc(var(--note) * 1.32);
+  background:linear-gradient(90deg,#0d0923fa,#13122cee 48%,#261339ed);
+  border:1px solid #e8dcff8c;border-radius:200px;
+  box-shadow:inset 0 0 .4em #010313,0 .22em .55em #08011799
+}
+.danceRoad,.beatMarks,.danceNote{position:absolute;inset:0}
+.danceRoad{overflow:hidden;border-radius:200px}
+.danceRoad::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,#151129 0%,transparent 4%,transparent 82%,#211232c2 97%,#211232)
+}
+.beatMarks{display:flex;left:12%;width:100%;align-items:center}
+.beatMarks i{
+  height:100%;flex:0 0 var(--step);
+  background:linear-gradient(90deg,#c796fe15,transparent 76%) center/100% 42% no-repeat;
+  position:relative
+}
+.beatMarks i::before,.beatMarks i::after{
+  content:'';position:absolute;left:0;top:50%;
+  transform:translate(-50%,-50%);border-radius:100px
+}
+.beatMarks i::before{height:65%;width:2px;background:#d3d5ff3d}
+.beatMarks i::after{width:6px;height:6px;background:#e6d9ff85;box-shadow:0 0 8px #f0cdff85}
+.danceTarget,.danceBurst,.danceZone,.danceNote b{
+  position:absolute;left:12%;top:50%;translate:-50% -50%;aspect-ratio:1;
+  border-radius:50%;display:grid;place-items:center
+}
+.danceZone{width:calc(var(--note)*1.25);background:#d7c8ff23}
+.danceTarget{
+  width:calc(var(--note)*1.27);border:clamp(3px,.41vh,6px) solid #fff;
+  box-shadow:0 0 .74em #ffdfff99,0 0 0 2px #160625, inset 0 0 .37em #ffdfff79;
+  scale:calc(1 + .038 * var(--pulse,0));color:white
+}
+.danceTarget::before,.danceTarget::after{
+  content:'';position:absolute;top:-.68em;
+  border:.43em solid transparent;border-top:.5em solid white;
+  filter:drop-shadow(0 1px 2px #110923)
+}
+.danceTarget::after{top:auto;bottom:-.68em;rotate:180deg}
+.danceTarget svg{display:none;width:59%;height:59%;stroke-width:3.8}
+.danceTarget[data-tone=good],.danceTarget[data-tone=perfect]{
+  background:#23deb6d9;border-color:#fff;box-shadow:0 0 1.2em #16ffca;
+  color:#071733
+}
+.danceTarget[data-tone=perfect]{background:var(--lemon);box-shadow:0 0 1.3em #ffb82b}
+.danceTarget:is([data-tone=perfect],[data-tone=good]) svg:first-child,
+.danceTarget[data-tone=miss] svg:last-child{display:block}
+.danceTarget[data-tone=miss]{background:#e73855c7;box-shadow:0 0 .8em #ff275e}
+.danceLane.catchable .danceTarget{
+  background:transparent;border-color:white;
+  box-shadow:0 0 1.1em #fff7ec98,0 0 0 2px #11042c
+}
+.danceLane.catchable .danceTarget svg{display:none}
+.danceBurst{width:var(--note);opacity:0}
+.danceBurst i{
+  position:absolute;rotate:var(--ray);translate:0 -83%;
+  transform:translateY(calc(-.76 * var(--note)));
+  width:5%;height:28%;border-radius:2px;background:#ffdd49;box-shadow:0 0 .2em #ffcb45
+}
+.danceBurst i:nth-child(odd){height:16%;background:white}
+.stepL{--color:var(--aqua)}
+.stepU{--color:var(--lemon)}
+.stepR{--color:var(--rose)}
+.danceNote b{
+  width:var(--note);background:linear-gradient(#fff4,transparent 45%),var(--color);
+  box-shadow:0 0 .53em color-mix(in srgb,var(--color),transparent 42%),inset 0 -3px #09032430;
+  border:2px solid #fffc;color:var(--night)
+}
+.danceNote b svg{width:78%;height:78%;stroke-width:3.3}
+.danceNote.inTime b{scale:1.055}
+.danceHint{
+  bottom:calc(100% + .61em);left:12%;width:max-content;max-width:100%;
+  transform:translateX(-50%) skewX(-5deg);color:white;justify-content:center;
+  padding:.32em .74em;font:400 1.38em/1.14 var(--title)
+}
+.danceHint[data-tone=guide],.danceHint[data-tone=count]{left:50%;text-align:center}
+.danceHint[data-tone=guide]{font:800 1.08em/1.13 var(--font);padding:.48em 1em;text-wrap:balance}
+.danceHint[data-tone=count]{color:var(--lemon);font-size:1.8em;padding:.2em .56em}
+.danceHint:is([data-tone=perfect],[data-tone=good]){
+  color:var(--night);background:var(--lemon);border-color:#fff2ad
+}
+.danceHint[data-tone=good]{background:#28ffdf;border-color:#bbfff8}
+.danceHint[data-tone=miss]{background:#d82751;border-color:#ffa5b7}
+.danceButtons{display:flex;gap:clamp(8px,1vw,18px)}
+.danceButtons button{
+  padding:0 .9em;gap:.45em;min-width:6.9em;height:max(40px,5.25vh);
+  color:var(--color);border:1.5px solid var(--color);border-radius:.5em;
+  font:800 1.02em var(--font);text-transform:uppercase;letter-spacing:.03em;
+  background:var(--plate);box-shadow:0 3px #08021bbd;touch-action:none
+}
+.danceButtons button svg{width:1.44em;height:1.44em;stroke-width:3}
+.danceButtons button.pressed,.danceButtons button:active{
+  background:var(--color);color:var(--night);transform:translateY(2px)
+}
+@media(min-width:881px) and (hover:hover){
+  .danceButtons button:hover{border-color:white;filter:brightness(1.13)}
+}
+@media(max-aspect-ratio:1.88/1),(max-width:1300px){
+  .danceInfo .tempo{display:none}
+}
+@media(max-aspect-ratio:1.55/1),(max-width:1140px){
+  .danceInfo{column-gap:.7em;font-size:clamp(13px,1.4vw,25px)}
+  .danceInfo .songTitle svg{display:none}
+}
+@media(max-width:820px),(max-height:520px) and (orientation:landscape){
+  .danceInfo{--controls:calc(clamp(72px,10.4vh,108px) + 19px)}
+}
+@media(max-width:900px),(max-aspect-ratio: 1.18/1){
+  #hud.dance{font-size:clamp(14px,2vw,19px);--note:clamp(38px,6.3vw,60px)}
+  .danceDeck{width:calc(100% - var(--u) * 2)}
+  .danceScore{padding:.52em .75em;gap:.65em}
+  .danceScore strong{font-size:1.36em}
+  .danceInfo{column-gap:.6em}
+}
+@media(max-aspect-ratio:1/1),(max-width:710px) and (min-height:500px){
+  .danceInfo{
+    top:calc(var(--g) + 52px);right:50%;width:min(93vw,490px);
+    transform:translateX(50%) skewX(-4deg);column-gap:.8em;font-size:inherit
+  }
+  .danceInfo .songTitle svg{display:block}
+  .danceScore{min-height:38px}
+  .danceDeck{gap:16px;bottom:max(3vh,env(safe-area-inset-bottom))}
+  .danceButtons{width:100%;max-width:500px;justify-content:center}
+  .danceButtons button{flex:1;min-width:0;height:clamp(58px,8vh,84px);padding:0 .35em;gap:.32em;flex-direction:column}
+  .danceButtons button svg{width:1.75em;height:1.75em}
+  .danceHint{left:16%;font-size:1.25em}
+  .danceHint[data-tone=guide]{font-size:1em;max-width:92%}
+  .danceHint:is([data-tone=perfect],[data-tone=good]){left:max(20%,5.2em)}
+}
+@media(max-height:520px) and (min-aspect-ratio:1/1){
+  #hud.dance{--note:clamp(30px,8.5vh,42px);--foot:max(11px,env(safe-area-inset-bottom));font-size:13px}
+  .danceDeck{flex-direction:row;gap:12px;width:calc(100% - 2 * var(--u))}
+  .danceButtons{width:34%;gap:6px}
+  .danceButtons button{flex:1;min-width:0;height:max(44px,12vh);padding:0}
+  .danceButtons button span{display:none}
+  .danceButtons button svg{width:1.85em;height:1.85em}
+  .danceLane{flex:1}
+  .danceHint{font-size:1.08em;left:19%;bottom:calc(100% + 10px)}
+  .danceHint[data-tone=guide]{font-size:13px;padding:.32em .76em}
+  .danceInfo,.danceScore{min-height:40px;padding:.45em .7em}
+  .danceInfo{column-gap:.5em}
+  .danceInfo .songTitle{font-size:1em}
+  .danceInfo .tempo,.danceInfo svg{display:none}
+}
+@media(max-width:630px) and (orientation:landscape){
+  .danceScore{display:grid;gap:2px;justify-content:center;text-align:center;padding:.3em .6em}
+  .danceScore span{border:none;padding:0}
+  .danceScore strong{font-size:1.1em}
+  .danceInfo{font-size:12px}
+}
+
+@media(max-width:710px) and (max-height:499px) and (orientation:landscape){
+  .danceInfo{grid-template-columns:1fr;gap:4px;padding:.4em .65em}
+  .danceInfo .song{display:none}
+  .danceGoal{grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:space-between}
+}

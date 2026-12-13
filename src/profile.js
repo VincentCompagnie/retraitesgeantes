@@ -12,8 +12,8 @@ export const settings={
 }
 export const weatherNames=['Grand soleil','Pluie battante','Neige']
 export const weatherIcons=['sun','cloud-rain','snowflake']
-export const stars=(r,n)=>1+Number(r.delivered===stages[n].count)+Number(r.budget>=80&&r.perfect>=Math.floor(stages[n].count/3))
-export const points=r=>r.delivered*100+r.budget*10+r.calm*25+(r.bonus||0)+(r.boss?500:0)+(r.duelBonus||0)
+export const stars=(r,n)=>r.short?1+Number(r.hits>0)+Number((r.dodges||0)>0):1+Number(r.delivered===stages[n].count)+Number(r.budget>=80&&r.perfect>=Math.floor(stages[n].count/3))
+export const points=r=>r.delivered*100+r.budget*10+r.calm*25+(r.bonus||0)+(r.boss?500:0)+(r.duelBonus||0)+(r.chaseBonus||0)+(r.danceBonus||0)+(r.railBonus||0)+(r.buffetBonus||0)+(r.valisesBonus||0)+(r.lotoBonus||0)
 export const number=v=>v.toLocaleString('fr-FR')
 const safe=v=>Number.isSafeInteger(v)&&v>=0&&v<1e6?v:0
 export function record(n,r){
@@ -28,12 +28,14 @@ export function checkpoint(level,phase,reports,ride,defense=null){
 }
 export function saved(){
   const data=read('progress',null)
-  if(!data||![0,1,2].includes(data.level)||!['ride','defense','boss'].includes(data.phase)||!Array.isArray(data.reports)||data.level!==data.reports.length)return null
+  if(!data||![0,1,2].includes(data.level)||!['ride','defense','boss','downhill','dance','terminal',...stages[data.level].extra].includes(data.phase)||!Array.isArray(data.reports)||data.level!==data.reports.length)return null
   const road=r=>({delivered:safe(r?.delivered),perfect:safe(r?.perfect),bonus:safe(r?.bonus),streak:safe(r?.streak)})
-  const unpack=r=>({...road(r),duelBonus:safe(r?.duelBonus),budget:safe(r?.budget),calm:safe(r?.calm),boss:!!r?.boss,
+  const unpack=r=>({...road(r),duelBonus:safe(r?.duelBonus),short:!!r?.short,dodges:safe(r?.dodges),lotoBonus:safe(r?.lotoBonus),buffetBonus:safe(r?.buffetBonus),valisesBonus:safe(r?.valisesBonus),
+    chaseBonus:safe(r?.chaseBonus),danceBonus:safe(r?.danceBonus),railBonus:safe(r?.railBonus),hits:safe(r?.hits),danceHits:safe(r?.danceHits),starsCaught:safe(r?.starsCaught),
+    budget:safe(r?.budget),calm:safe(r?.calm),boss:!!r?.boss,
     cuts:(Array.isArray(r?.cuts)?r.cuts:[]).filter(i=>Number.isInteger(i)&&cuts[i]).map(i=>cuts[i])})
   const reports=data.reports.map(unpack)
-  if(data.phase==='boss'&&!data.defense)return null
+  if(!['ride','defense'].includes(data.phase)&&!data.defense)return null
   return {level:data.level,phase:data.phase,reports,ride:road(data.ride),defense:data.defense&&unpack(data.defense)}
 }
 export function writeBadge(){
@@ -48,7 +50,7 @@ export function chapterList(){
     const best=read('record'+i,{})
     return `<button data-jump="${i}" class="itinerary place${i}">
      <span><small>${icon(weatherIcons[i])} 0${i+1} · ${s.region}</small>${s.name}</span>
-     <span>${rating(safe(best.stars))}<small>${best.score?number(safe(best.score))+' pts':s.count+' maisons'}</small></span></button>`
+     <span>${rating(safe(best.stars))}<small>${best.score?number(safe(best.score))+' pts':['6 épreuves','Loto et buffet','Les valises'][i]}</small></span></button>`
   }).join('')
 }
 export function preferences(modal,back,sound,playing){

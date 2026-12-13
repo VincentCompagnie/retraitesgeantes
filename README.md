@@ -1,8 +1,16 @@
 # Retraites Géantes
 
-Jeu satirique en français pour navigateur. Trois tournées en vélo électrique à Saint-Rémy-de-Provence, Pont-l’Évêque et Chamonix sont chacune suivies d’une défense de mairie puis d’un combat contre un géant. La campagne comporte huit vagues de défense, trois arènes et 25 répliques à collectionner.
+Jeu satirique en français pour navigateur. La campagne se déroule en onze épreuves, entre trois villes et trois boss. Les 25 répliques du bingo existent avec cinq voix différentes.
 
-[Jouer en ligne](https://retraitesgeantes.vinceflibustier.chatgpt.site/) · [Affiche des trois étapes](public/affiche-promo.png)
+[Jouer en ligne](https://retraitesgeantes.vinceflibustier.chatgpt.site/) · [Voir la bande-annonce](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce) · [Pochette PC CD-ROM](public/pochette.png)
+
+| Ville | Parcours de campagne |
+| --- | --- |
+| Saint-Rémy-de-Provence | Vélo, défense de la mairie, Bernard, descente, bal des seniors, dernier TER |
+| Pont-l’Évêque | Évasion du loto, buffet à volonté, Chantal |
+| Chamonix | Valises de Bernard, Monique des Glaces |
+
+Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce contient les captures de la tournée, de la mairie et des trois boss réalisées avant l’ajout des nouvelles épreuves.
 
 ## Déploiement Plesk
 
@@ -17,7 +25,7 @@ Le dossier de publication doit être dédié au jeu. Les ressources et les modul
 
 ## Jouer
 
-**Jouer** démarre une campagne. Dans le briefing, **Choisir une étape** ouvre la partie libre sans effacer la campagne. **Continuer** reprend au début de la dernière phase atteinte, tournée, défense ou duel. Commencer une nouvelle tournée de campagne en Provence remplace la sauvegarde. Les réglages, les records et le bingo restent sur le navigateur utilisé.
+**Jouer** démarre une campagne. Dans le briefing, **Choisir une étape** ouvre la partie libre sans effacer la campagne. **Continuer** reprend au début de la dernière épreuve atteinte. Les défis isolés de la partie libre conservent la sauvegarde. Commencer une nouvelle tournée de campagne en Provence remplace la sauvegarde. Les réglages, les records et le bingo restent sur le navigateur utilisé.
 
 | Action | Clavier et souris | Manette standard | Tactile |
 | --- | --- | --- | --- |
@@ -49,9 +57,21 @@ La victoire en défense sauvegarde le budget de la mairie et débloque le combat
 
 Tourner autour du géant, éviter les zones rouges et maintenir la distribution. Le coursier vise tout seul. Esquiver quand le cercle atteint le vélo pour traverser l’onde de choc. Une esquive parfaite renforce l’avis suivant. Pendant les pauses du géant, les avis ordinaires comptent double. La victoire rapporte 500 points, plus 100 par cœur restant et 50 par esquive parfaite.
 
+### Descente, bal et train
+
+- **La grande échappée** se joue face caméra, avec trois files. Les flèches changent de file, Espace fait sauter. Les étoiles et les tremplins augmentent l’avance. Le panneau montre la prochaine rangée et le temps avant son arrivée.
+- **Le bal des seniors** se joue sur 64 temps. Quand la note traverse l’anneau, appuyer sur la bonne flèche. Espace peut remplacer la flèche vers le haut. Il faut réussir la moitié des pas. L’horloge audio cadence la partie avec un secours visuel en cas de problème de son.
+- **Le dernier TER** demande d’amener chaque train au quai de même lettre. Toucher les aiguillages ou les basculer avec les chiffres 1 à 3. La troisième erreur fait rater le départ.
+
+### Épreuves des deux autres villes
+
+- **L’évasion du loto** donne deux minutes pour trouver trois chiffres, ouvrir le coffre et sortir de la salle des fêtes. La touche I affiche un indice.
+- **Le buffet à volonté** demande de servir dix clients en 50 secondes. Cliquer sur les plats ou utiliser les touches 1 à 6 dans l’ordre de la commande.
+- **Les valises de Bernard** demande douze bonnes décisions sur seize. Laisser passer les souvenirs avec la flèche gauche et saisir les billets ou les lingots avec la flèche droite.
+
 ### Le bingo boomer
 
-Les 25 cases s’allument au fil de la partie. Choisir une case dorée pour réécouter la phrase avec la voix de Bernard ou de Chantal. Les deux versions sont livrées avec le jeu. Cette collection est indépendante de la grille de la version 2. Les sauvegardes de campagne existantes restent utilisables.
+Les 25 cases s’allument au fil de la partie. Choisir une case dorée pour réécouter la phrase avec la voix de Bernard, Chantal, Monique, Gérard ou Marcel. Les 125 prises ElevenLabs v3 sont incluses. Le jeu ne transmet aucun son ni aucun texte au fournisseur. Pour réassembler les répliques à partir des enregistrements locaux, utiliser `python3 art/sound_cast.py dossier-des-prises`. Les fichiers portent le prénom suivi de l’indice de la case de 00 à 24, par exemple `Chantal00.mp3`. Cette collection est indépendante de la grille de la version 2. Les sauvegardes de campagne existantes restent utilisables.
 
 ### Image et son
 
@@ -70,7 +90,7 @@ npm run build
 npm run preview
 ```
 
-La commande de compilation produit `dist/`. Les cinq suites Playwright de `npm test` utilisent Chromium. Définir la variable `CHROMIUM` avec le chemin du navigateur si nécessaire ou lancer `npx playwright install chromium`. Les tests accélèrent la simulation et ne calculent que les images observées. Ils couvrent les trois étapes, les défaites, les entrées clavier et tactiles, une manette simulée, la sauvegarde, le mode photo, les trois combats et la lecture des 50 prises du bingo. La variable facultative `CAPTURES` désigne un dossier existant pour les captures. Pour mettre à jour le site après une modification de `main`, publier le contenu de `dist/` à la racine de la branche `plesk`.
+La commande de compilation produit `dist/`. Les suites Playwright de `npm test` utilisent Chromium. Définir la variable `CHROMIUM` avec le chemin du navigateur si nécessaire ou lancer `npx playwright install chromium`. Les tests accélèrent la simulation et ne calculent que les images observées. Ils couvrent les trois étapes, les défaites, les entrées clavier et tactiles, une manette simulée, la sauvegarde, le mode photo, les trois combats et la lecture des 125 prises du bingo et les épreuves supplémentaires. La variable facultative `CAPTURES` désigne un dossier existant pour les captures. Pour mettre à jour le site après une modification de `main`, publier le contenu de `dist/` à la racine de la branche `plesk`.
 
 Le rendu utilise Three.js et WebGL 2. Le mode Cinéma ajoute occlusion ambiante, halos et étalonnage colorimétrique. Les villages et les places utilisent des groupes d’objets instanciés pour limiter le coût du rendu. Le coursier et son vélo sont produits dans Blender avec `blender --background --python art/cyclist.py`. Le modèle exporté est déjà inclus. Les personnages, décors et stands utilisent des maillages procéduraux. Le dossier `art/` contient aussi les générateurs de la partition, des voix et du lettrage. Les illustrations du menu, des étapes et des dialogues sont générées avec une IA. Voir les [crédits des voix](public/sounds/credits.txt) et les [licences](public/licences).
 

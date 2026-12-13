@@ -1,6 +1,6 @@
 import './card.css'
 import {lines,spoken} from './bingo.js'
-import {found,portrait} from './story.js'
+import {found,portrait,personas,voiceTypes} from './story.js'
 import {icon} from './icons.js'
 
 // Narrow cards use a short cue, with the full quote in the reading strip.
@@ -11,7 +11,7 @@ const cues=[
   'Le GIF','OK ?','L’argent','2 500 €','Complot',
   'Crédit','Voleurs !','Asso','Société','La paix !!'
 ]
-const names=['Bernard','Chantal']
+const names=voiceTypes.map(type=>personas[type][0])
 const typeset=text=>text.replace(/ (?=[?!%€]|h,|500)/g,'\u00a0')
 
 export function showCard(modal,back,sound,playing){
@@ -47,8 +47,8 @@ export function showCard(modal,back,sound,playing){
         <div class="cardReadout" aria-live="polite">
           <strong></strong><blockquote></blockquote>
         </div>
-        <div class="cardVoices">
-          ${names.map((name,i)=>`<button aria-label="Écouter ${name}">${portrait(i?'scooter':'foot')}<span>${name}</span>${icon('circle-play')}</button>`).join('')}
+        <div class="cardVoices" role="group" aria-label="Réécouter la réplique">
+          ${names.map((name,i)=>`<button type="button" aria-label="Écouter ${name}" aria-pressed="false">${portrait(voiceTypes[i])}<span>${name}</span>${icon('circle-play')}</button>`).join('')}
         </div>
         <p>Les cases s’allument en partie. Touchez une case dorée pour la réécouter.</p>
       </section>
@@ -60,7 +60,10 @@ export function showCard(modal,back,sound,playing){
   const status=card.querySelector('.cardReadout strong')
   const quote=card.querySelector('blockquote')
   const ready=()=>{
-    for(const btn of voices)btn.classList.remove('listening')
+    for(const [i,btn] of voices.entries()){
+      btn.classList.remove('listening')
+      btn.setAttribute('aria-pressed',String(i===variant))
+    }
     status.textContent=found.has(selected)?'Réécouter avec…':'À découvrir en partie'
   }
   function select(index){
@@ -80,8 +83,8 @@ export function showCard(modal,back,sound,playing){
     if(!found.has(selected))return
     stop()
     const id=request
-    ready()
     variant=voice
+    ready()
     status.textContent=names[voice]+' au micro'
     voices[voice].classList.add('listening')
     let duration=0
@@ -97,11 +100,20 @@ export function showCard(modal,back,sound,playing){
       const move={ArrowRight:1,ArrowLeft:-1,ArrowDown:5,ArrowUp:-5}[e.key]
       if(move){
         e.preventDefault()
-        buttons[(index+move+buttons.length)%buttons.length].focus()
+        if(move===5&&index>=20&&found.has(index))voices[variant].focus()
+        else buttons[(index+move+buttons.length)%buttons.length].focus()
       }
     }
   }
-  voices.forEach((button,i)=>{button.onclick=()=>replay(i)})
+  voices.forEach((button,i)=>{
+    button.onclick=()=>replay(i)
+    button.onkeydown=e=>{
+      if(!['ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return
+      e.preventDefault()
+      if(e.key==='ArrowUp')buttons[selected].focus()
+      else voices[(i+(e.key==='ArrowLeft'?-1:1)+voices.length)%voices.length].focus()
+    }
+  })
   const latest=[...found].at(-1)
   select(buttons[latest]?latest:0)
   if(document.documentElement.classList.contains('using-pad'))buttons[selected].focus({preventScroll:true})

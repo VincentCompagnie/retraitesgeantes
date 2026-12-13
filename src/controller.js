@@ -32,7 +32,7 @@ function navigate(buttons,dx,dy){
 }
 const axis=v=>Math.abs(v)>.18?Math.sign(v)*(Math.abs(v)-.18)/.82:0
 export function controller(settings,keys){
-  let device,previous=[],repeat=0,direction='',lastButton=null
+  let analogEdge=0,device,previous=[],repeat=0,direction='',lastButton=null
   const pad={active:false,x:0,y:0}
   const disable=()=>{
     if(!pad.active)return
@@ -69,7 +69,25 @@ export function controller(settings,keys){
       return
     }
     if(edge(9)){back();return}
-    if(mode==='ride'||mode==='boss'){
+    if(['loto','buffet','valises'].includes(mode)){
+      const direction=Math.abs(x)>.55?Math.sign(x):Math.abs(y)>.55?2*Math.sign(y):0
+      if(edge(0))action('Space')
+      else for(const [index,d,code] of [[12,-2,'ArrowUp'],[13,2,'ArrowDown'],[14,-1,'ArrowLeft'],[15,1,'ArrowRight']]){
+        if(edge(index)||direction===d&&analogEdge!==d){action(code);break}
+      }
+      analogEdge=direction
+      return
+    }
+    if(mode==='dance'||mode==='terminal'){
+      const direction=Math.abs(x)>.55?Math.sign(x):y<-.55?2:0
+      if(edge(0)||edge(12)||direction===2&&analogEdge!==2)action('Space')
+      else if(edge(14)||direction===-1&&analogEdge!==-1)action('ArrowLeft')
+      else if(edge(15)||direction===1&&analogEdge!==1)action('ArrowRight')
+      analogEdge=direction
+      return
+    }
+    analogEdge=0
+    if(mode==='ride'||mode==='boss'||mode==='downhill'){
       const boss=mode==='boss'
       if(boss&&(edge(7)||edge(1)||edge(5)))action('ShiftLeft')
       if(b[0]||boss&&b[2]){keys.add('Space');lastButton=true}
@@ -88,7 +106,7 @@ export function controller(settings,keys){
       }
     }
     const modal=!$('#veil').hidden
-    const buttons=elements(modal?'#panel button, #panel a, #panel input':mode==='defense'?'#hud button':'#home button, #system button')
+    const buttons=elements(modal?'#panel button, #panel a, #panel input':mode==='defense'?'#hud button':'#home button, #home a, #system button')
     const first=modal?$('#panel .cta')||$('#panel input'):mode==='defense'?$('.stand.selected'):$('#play')
     if(!buttons.includes(document.activeElement))(first||buttons[0])?.focus({preventScroll:true})
     if(edge(0)&&buttons.includes(document.activeElement)){document.activeElement.click();return}
