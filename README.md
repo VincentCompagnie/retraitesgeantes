@@ -10,9 +10,15 @@ Jeu satirique en français pour navigateur. La campagne se déroule en onze épr
 | Pont-l’Évêque | Évasion du loto, buffet à volonté, Chantal |
 | Chamonix | Valises de Bernard, Monique des Glaces |
 
-Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce contient les captures de la tournée, de la mairie et des trois boss réalisées avant l’ajout des nouvelles épreuves.
+Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce de 1 min 12 montre les onze épreuves et fait entendre treize répliques. Le lecteur de `bande-annonce.html` permet d’accéder directement aux séquences, par exemple [la descente à 0:27](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#descente) ou [le bal à 0:31](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#bal).
 
 ## Déploiement Plesk
+
+### Installation par ZIP
+
+Dans le gestionnaire de fichiers Plesk, extraire le contenu de `retraitesgeantes-plesk.zip` dans `httpdocs/retraitesgeantes/` si la racine du site est `httpdocs`. Vérifier que `index.html`, `bande-annonce.html` et le dossier `assets/` se trouvent directement dans ce répertoire. Ouvrir ensuite [le jeu](https://vincentflibustier.com/retraitesgeantes/) et [la bande-annonce](https://vincentflibustier.com/retraitesgeantes/bande-annonce.html). Conserver le ZIP des sources en dehors de la racine publique.
+
+### Déploiement par Git
 
 Le dépôt distant est `https://github.com/VincentCompagnie/retraitesgeantes.git`. Sélectionner la branche **`plesk`**. Sa racine contient la version statique du jeu. Plesk peut déployer les fichiers directement, sans compilation.
 

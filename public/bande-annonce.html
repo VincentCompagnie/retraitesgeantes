@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retraites Géantes · La bande-annonce</title>
-<meta name="description" content="48 secondes pour fuir Bernard, Chantal et Monique. Découvrez la bande-annonce du jeu de Vincent Flibustier.">
+<meta name="description" content="Trois villes, onze épreuves et trois boss géants en 1 min 12. Découvrez la bande-annonce du jeu de Vincent Flibustier.">
 <meta property="og:image" content="https://retraitesgeantes.vinceflibustier.chatgpt.site/pochette.png">
 <meta name="theme-color" content="#071827">
 <link rel="icon" href="./flag.svg" type="image/svg+xml">
@@ -16,10 +16,63 @@ header{margin-bottom:18px}h1{font-size:clamp(21px,3vw,40px);margin:0 0 0 auto;le
 img{width:clamp(105px,19%,198px);display:block;transform:rotate(-3deg)}
 video{width:100%;display:block;aspect-ratio:16/9;background:#020b10;box-shadow:0 24px 70px #0008;border:1px solid #fff4}
 footer{padding-top:23px}a{color:inherit;text-underline-offset:.25em}a.cta{display:inline-block;background:#ffca23;color:#081d2b;padding:13px 22px;transform:skew(-6deg);font-weight:900;text-transform:uppercase;text-decoration:none;margin-right:auto;border-bottom:4px solid #d7800e}a:hover{filter:brightness(1.2)}
+details{margin-top:20px;border-top:1px solid #fff3;padding:16px 0 0}
+summary{cursor:pointer;font-size:15px;letter-spacing:.02em}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:8px;margin-top:12px}
+nav a{font-size:14px;text-decoration:none;padding:10px 12px;background:#ffffff0b;border-left:3px solid transparent}
+nav a:hover,nav a[aria-current]{background:#ffffff1a;border-color:#ffcb27}
+time{font-variant-numeric:tabular-nums;color:#ffcb27;margin-right:10px}
 @media(max-width:650px){footer{justify-content:center;gap:20px;font-size:14px}a.cta{width:100%;text-align:center}header{gap:4px}small{font-size:10px}h1{font-size:20px}}
 </style></head>
 <body><main>
-<header><img alt="Retraites Géantes" src="./logo.svg"><h1><small>Vincent Flibustier · 48 s</small>La bande-annonce</h1></header>
-<video controls playsinline preload="metadata" poster="./trailer.jpg" src="./trailer.mp4" aria-label="Bande-annonce du jeu Retraites Géantes, en français avec sous-titres intégrés"></video>
-<footer><a href="./" class="cta">Jouer gratuitement</a><a href="./trailer.mp4" download="Retraites-Geantes.mp4">Télécharger le MP4</a><a href="./pochette.png" download="Retraites-Geantes.png">La pochette</a></footer>
-</main></body></html>
+<header><img alt="Retraites Géantes" src="./logo.svg"><h1><small>Vincent Flibustier · 1 min 12</small>La bande-annonce</h1></header>
+<video controls playsinline preload="metadata" poster="./trailer.jpg" src="./trailer.mp4?v=72" aria-label="Bande-annonce du jeu Retraites Géantes, en français avec sous-titres intégrés"></video>
+<footer><a href="./" class="cta">Jouer gratuitement</a><a href="./trailer.mp4?v=72" download="Retraites-Geantes.mp4">Télécharger le MP4</a><a href="./pochette.png" download="Retraites-Geantes.png">La pochette</a></footer>
+<details>
+<summary>Accéder aux 11 épreuves</summary>
+<nav aria-label="Chapitres de la bande-annonce">
+<a href="#velo"><time datetime="PT6S">0:06</time>Tournée à vélo</a>
+<a href="#mairie"><time datetime="PT18S">0:18</time>Défense de la mairie</a>
+<a href="#descente"><time datetime="PT27S">0:27</time>La grande échappée</a>
+<a href="#bal"><time datetime="PT31S">0:31</time>Bal des seniors</a>
+<a href="#ter"><time datetime="PT35S">0:35</time>Le dernier TER</a>
+<a href="#loto"><time datetime="PT39S">0:39</time>L’évasion du loto</a>
+<a href="#buffet"><time datetime="PT43S">0:43</time>Le buffet à volonté</a>
+<a href="#valises"><time datetime="PT47S">0:47</time>Les valises de Bernard</a>
+<a href="#bernard"><time datetime="PT54S">0:54</time>Bernard le Flambeur</a>
+<a href="#chantal"><time datetime="PT58.5S">0:58</time>Chantal la Tornade</a>
+<a href="#monique"><time datetime="PT63S">1:03</time>Monique des Glaces</a>
+</nav>
+</details>
+</main>
+<script>
+const video = document.querySelector('video')
+const chapters = Array.from(document.querySelectorAll('nav a'), link => ({
+  link, start: Number(link.querySelector('time').dateTime.slice(2, -1))
+}))
+function seekToHash() {
+  const chapter = chapters.find(({ link }) => link.hash === location.hash)
+  if (chapter) video.currentTime = chapter.start
+}
+for (const { link, start } of chapters) {
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return
+    event.preventDefault()
+    history.replaceState(null, '', link.hash)
+    video.currentTime = start
+    video.play().catch(() => video.focus())
+    video.scrollIntoView({block: 'nearest'})
+  })
+}
+video.addEventListener('timeupdate', () => {
+  const t = video.currentTime
+  for (const [i, { link, start }] of chapters.entries()) {
+    if (t >= start && t < (chapters[i+1]?.start ?? 67.5)) link.setAttribute('aria-current', 'time')
+    else link.removeAttribute('aria-current')
+  }
+})
+window.addEventListener('hashchange', seekToHash)
+if (video.readyState) seekToHash()
+else video.addEventListener('loadedmetadata', seekToHash, {once:true})
+</script>
+</body></html>
