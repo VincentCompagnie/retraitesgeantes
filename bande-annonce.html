@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Retraites Géantes · La bande-annonce</title>
-<meta name="description" content="Trois villes, onze épreuves et trois boss géants en 1 min 12. Découvrez la bande-annonce du jeu de Vincent Flibustier.">
+<meta name="description" content="Trois villes, onze épreuves et trois boss géants en 30 secondes. Découvrez la bande-annonce du jeu de Vincent Flibustier.">
 <meta property="og:image" content="https://retraitesgeantes.vinceflibustier.chatgpt.site/pochette.png">
 <meta name="theme-color" content="#071827">
 <link rel="icon" href="./flag.svg" type="image/svg+xml">
@@ -25,23 +25,23 @@ time{font-variant-numeric:tabular-nums;color:#ffcb27;margin-right:10px}
 @media(max-width:650px){footer{justify-content:center;gap:20px;font-size:14px}a.cta{width:100%;text-align:center}header{gap:4px}small{font-size:10px}h1{font-size:20px}}
 </style></head>
 <body><main>
-<header><img alt="Retraites Géantes" src="./logo.svg"><h1><small>Vincent Flibustier · 1 min 12</small>La bande-annonce</h1></header>
-<video controls playsinline preload="metadata" poster="./trailer.jpg" src="./trailer.mp4?v=72" aria-label="Bande-annonce du jeu Retraites Géantes, en français avec sous-titres intégrés"></video>
-<footer><a href="./" class="cta">Jouer gratuitement</a><a href="./trailer.mp4?v=72" download="Retraites-Geantes.mp4">Télécharger le MP4</a><a href="./pochette.png" download="Retraites-Geantes.png">La pochette</a></footer>
+<header><img alt="Retraites Géantes" src="./logo.svg"><h1><small>Vincent Flibustier · 30 s</small>La bande-annonce</h1></header>
+<video controls playsinline preload="metadata" poster="./trailer.jpg?v=30el" src="./trailer.mp4?v=30el" aria-label="Bande-annonce du jeu Retraites Géantes, en français avec sous-titres intégrés"></video>
+<footer><a href="./" class="cta">Jouer gratuitement</a><a href="./trailer.mp4?v=30el" download="Retraites-Geantes-30s.mp4">Télécharger le MP4</a><a href="./pochette.png" download="Retraites-Geantes.png">La pochette</a></footer>
 <details>
 <summary>Accéder aux 11 épreuves</summary>
 <nav aria-label="Chapitres de la bande-annonce">
-<a href="#velo"><time datetime="PT6S">0:06</time>Tournée à vélo</a>
-<a href="#mairie"><time datetime="PT18S">0:18</time>Défense de la mairie</a>
-<a href="#descente"><time datetime="PT27S">0:27</time>La grande échappée</a>
-<a href="#bal"><time datetime="PT31S">0:31</time>Bal des seniors</a>
-<a href="#ter"><time datetime="PT35S">0:35</time>Le dernier TER</a>
-<a href="#loto"><time datetime="PT39S">0:39</time>L’évasion du loto</a>
-<a href="#buffet"><time datetime="PT43S">0:43</time>Le buffet à volonté</a>
-<a href="#valises"><time datetime="PT47S">0:47</time>Les valises de Bernard</a>
-<a href="#bernard"><time datetime="PT54S">0:54</time>Bernard le Flambeur</a>
-<a href="#chantal"><time datetime="PT58.5S">0:58</time>Chantal la Tornade</a>
-<a href="#monique"><time datetime="PT63S">1:03</time>Monique des Glaces</a>
+<a href="#velo"><time datetime="PT3S">0:03</time>Tournée à vélo</a>
+<a href="#mairie"><time datetime="PT7.5S">0:07</time>Défense de la mairie</a>
+<a href="#descente"><time datetime="PT10.5S">0:10</time>La grande échappée</a>
+<a href="#bal"><time datetime="PT12.75S">0:12</time>Bal des seniors</a>
+<a href="#ter"><time datetime="PT14.25S">0:14</time>Le dernier TER</a>
+<a href="#loto"><time datetime="PT15.375S">0:15</time>L’évasion du loto</a>
+<a href="#buffet"><time datetime="PT16.5S">0:16</time>Le buffet à volonté</a>
+<a href="#valises"><time datetime="PT17.625S">0:17</time>Les valises de Bernard</a>
+<a href="#bernard"><time datetime="PT19.5S">0:19</time>Bernard le Flambeur</a>
+<a href="#chantal"><time datetime="PT21.75S">0:21</time>Chantal la Tornade</a>
+<a href="#monique"><time datetime="PT24S">0:24</time>Monique des Glaces</a>
 </nav>
 </details>
 </main>
@@ -67,7 +67,7 @@ for (const { link, start } of chapters) {
 video.addEventListener('timeupdate', () => {
   const t = video.currentTime
   for (const [i, { link, start }] of chapters.entries()) {
-    if (t >= start && t < (chapters[i+1]?.start ?? 67.5)) link.setAttribute('aria-current', 'time')
+    if (t >= start && t < (chapters[i+1]?.start ?? 26.25)) link.setAttribute('aria-current', 'time')
     else link.removeAttribute('aria-current')
   }
 })

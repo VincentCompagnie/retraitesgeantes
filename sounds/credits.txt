@@ -1,25 +1,10 @@
-Retraites géantes • Musique et voix
+Retraites Géantes • Musique et voix
 
-Partition originale, arrangements et bruitages de synthèse créés pour le jeu.
+Toutes les voix du jeu ont été enregistrées en français avec ElevenLabs v3.
+Bernard, Chantal, Monique, Gérard et Marcel interprètent chacun les 25 répliques du bingo.
+Les boss et la foule du marché reprennent ces mêmes voix.
+La régie radio annonce Saint-Rémy, Pont-l’Évêque et Chamonix.
 
-Les 125 interprétations du bingo ont été synthétisées en français avec ElevenLabs v3.
-Bernard, Chantal, Monique, Gérard et Marcel ont chacun enregistré les 25 répliques.
-La foule du marché reprend des extraits de ces voix.
-Aucune requête au service de synthèse n’est effectuée pendant le jeu.
-
-Les appels radio et les annonces des arènes ont été synthétisés avec Piper.
-
-Voix féminine • fr_FR-siwis-medium
-https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/medium
-Junichi Yamagishi, Pierre-Edouard Honnet, Philip Garner et Alexandros Lazaridis.
-The SIWIS French Speech Synthesis Database, University of Edinburgh, 2017.
-https://hdl.handle.net/10283/2353
-Creative Commons Attribution 4.0
-https://creativecommons.org/licenses/by/4.0/deed.fr
-
-Voix masculine • fr_FR-gilles-low
-https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/gilles/low
-French Single Speaker Speech Dataset, Bryan Park.
-https://www.kaggle.com/datasets/bryanpark/french-single-speaker-speech-dataset
-Creative Commons CC0 1.0
-https://creativecommons.org/publicdomain/zero/1.0/deed.fr
+La partition, les arrangements et les bruitages ont été créés pour le jeu.
+Les enregistrements sont livrés avec le jeu. Aucun service de synthèse vocale
+ni aucune clé d’API ne sont nécessaires pour jouer.
