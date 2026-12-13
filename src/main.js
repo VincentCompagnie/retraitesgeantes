@@ -5,7 +5,9 @@ import {controller} from './controller.js'
 import {photoMode} from './photo.js'
 import {settings,writeBadge,checkpoint,saved,stars,record,points,weatherNames,weatherIcons,number,chapterList,rating,preferences} from './profile.js'
 import {refreshIcons,icon} from './icons.js'
-import {lines} from './bingo.js'
+import {spoken} from './bingo.js'
+import {showCard} from './card.js'
+import {bosses} from './bosses.js'
 import {stages,personas,portrait,found,read,save,nextLine} from './story.js'
 import {AudioGame} from './sound.js'
 
@@ -15,7 +17,7 @@ const sound=new AudioGame(),keys=new Set()
 let game,mode='',level=0,paused=false,closeAction=null,last=0,voiceTime=0,muted=!!read('mute',false)
 let delivered=0,reports=[],loaded=null
 const control=controller(settings,keys)
-let photo=null,single=false,road={}
+let photo=null,single=false,road={},town=null,duelOnly=false
 document.documentElement.classList.toggle('still',!settings.motion)
 sound.mix(settings)
 writeBadge()
@@ -25,7 +27,7 @@ for(let i=0;i<32;i++){
   $('.embers').append(fleck)
 }
 function preload(){
-  if(!loaded)loaded=Promise.all([import('./render.js'),import('./ride.js'),import('./defense.js')])
+  if(!loaded)loaded=Promise.all([import('./render.js'),import('./ride.js'),import('./defense.js'),import('./boss.js')])
   return loaded
 }
 function volume(){
@@ -89,16 +91,16 @@ function help(back=close){
       <div class="chapter"><h3>${icon('landmark')} 2. La défense de la mairie</h3>
       <p>Chaque avis distribué rapporte un crédit. Choisissez un stand et touchez un <strong>+</strong> pour le construire. Le café ralentit la foule et rend le loto 50 % plus efficace. Le loto distrait jusqu’à trois personnes et la sono gagne en puissance quand elle vise la même personne. Touchez un stand pour l’améliorer. Vous pouvez aussi le revendre entre les vagues.</p>
       <p>Lancez la vague. Chaque seuil franchi par la foule coûte du budget. Sonnez la cloche pour gagner du temps. À 0 %, la mairie cède.</p></div>
+      <div class="chapter"><h3>${icon('trophy')} 3. Le duel des géants</h3>
+      <p>La mairie a tenu. Un géant débarque dans l’arène ! Tournez à vélo avec les flèches gauche et droite. Maintenez Espace ou l’enveloppe pour envoyer des avis à la chaîne. Le coursier vise tout seul.</p>
+      <p>Sortez des zones rouges. Quand l’onde de choc arrive, appuyez sur Maj ou l’éclair. Une esquive au bon moment renforce le prochain avis. Quand le géant s’essouffle, les avis comptent double.</p></div>
       <div class="chapter"><h3>${icon('gamepad-2')} Manette</h3>
-      <p>Stick gauche pour diriger. ✕ / A pour distribuer ou valider, R2 pour le turbo et L2 pour freiner. En défense, utilisez la croix directionnelle pour viser, □ / X pour la vague, △ / Y pour la cloche. Options met en pause.</p></div>
+      <p>Stick gauche pour diriger. ✕ / A pour distribuer ou valider, R2 pour le turbo et L2 pour freiner. En défense, utilisez la croix directionnelle pour viser, □ / X pour la vague, △ / Y pour la cloche. Dans l’arène, maintenez ✕ / A pour les avis et utilisez R2 pour esquiver. Options met en pause.</p></div>
       <p class="fine">Les répliques entendues remplissent votre grille de bingo. La collection reste sur cet appareil.</p>`,
     actions:[[game?'Retour':'Jouer',game?back:()=>brief(0),game?'arrow-left':'play']]})
 }
 function bingo(back=close){
-  if(!game)sound.music('menu')
-  modal({kicker:found.size===25?'Carton plein !':found.size+' répliques sur 25',heading:'Bingo des retraités',style:'large',back,
-    body:`<div class="grid">${[...'BINGO'].map(c=>'<b>'+c+'</b>').join('')}${lines.map((l,i)=>'<div class="'+(found.has(i)?'marked':'')+'">'+l+'</div>').join('')}</div>
-    <p class="fine">Chaque réplique entendue en partie coche sa case. Collection sauvegardée sur cet appareil.</p>`})
+  showCard(modal,back,sound,!!game)
 }
 function facts(back=close){
   modal({kicker:'Derrière le jeu',heading:'Satire et chiffres',back,
@@ -117,49 +119,63 @@ function chapterSelect(){
   for(const b of panel.querySelectorAll('[data-jump]'))b.onclick=()=>brief(+b.dataset.jump,true)
 }
 function brief(n,free=false){
-  level=n;single=free
+  level=n;single=free;duelOnly=false
   if(n===0||free)reports=[]
   preload().catch(()=>{loaded=null})
   sound.music('menu')
   const s=stages[n]
   modal({kicker:'Étape 0'+(n+1)+' / 03   ·   '+s.region,heading:s.name,style:'mission place'+n,
     body:`<div class="missionInfo">
-       <span>${icon(weatherIcons[n])}${weatherNames[n]}</span><span>${icon('mail')}${s.count} maisons</span><span>${icon('landmark')}${s.waves} vagues</span></div>
+       <span>${icon(weatherIcons[n])}${weatherNames[n]}</span><span>${icon('mail')}${s.count} maisons</span><span>${icon('landmark')}${s.waves} vagues · 1 boss</span></div>
     <div class="dispatch">${portrait('bike')}<div><h3>${['Avis de gel','La pluie des réclamations','Dernier avis avant dégel'][n]}</h3>
     <p>${['« Vous deviez toucher 2 050 € par mois. Vous resterez à 2 000 €. Merci de votre compréhension. »','« Les 50 € de hausse restent gelés. La mairie vous offre ses meilleurs vœux. »','« Pas de dégel pour vos 50 €, même au printemps. Les réclamations se font en mairie. »'][n]}</p></div></div>
     <p>Distribuez les avis et évitez les retraités. Visez le repère <strong class="perfectText">turquoise</strong> pour un lancer parfait. Chaque lettre rapporte un crédit pour la mairie.</p>
     <div class="desktopRules"><kbd>←</kbd><kbd>→</kbd> Diriger <kbd>↑</kbd> Turbo <kbd>↓</kbd> Freiner <kbd>Espace</kbd> Distribuer</div>
     <p class="mobileRules">Flèches pour diriger, éclair pour accélérer, main pour freiner et enveloppe pour distribuer.</p>
     <p class="padRules">Stick gauche · Direction   R2 · Turbo   L2 · Frein   ✕ / A · Distribuer</p>`,
-    actions:[['Partir en tournée',()=>start('ride',true),'bike'],...(free||n===0?[['Choisir une étape',chapterSelect,'map']]:[])],back:free?chapterSelect:menu})
+    actions:[['Partir en tournée',()=>start('ride',true),'bike'],...(free?[["Affronter le boss directement",()=>{duelOnly=true;bossBrief()},'trophy']]:n===0?[['Choisir une étape',chapterSelect,'map']]:[])],back:free?chapterSelect:menu})
 }
 function continueRun(){
   const state=saved()
   if(!state)return brief(0)
-  level=state.level;single=false;reports=state.reports;road=state.ride;delivered=road.delivered
+  level=state.level;single=duelOnly=false;town=state.defense;reports=state.reports;road=state.ride;delivered=road.delivered
   if(state.phase==='ride')brief(level)
+  else if(state.phase==='boss')bossBrief()
   else start('defense')
 }
-function say(type){
-  if(voiceTime>.14)return
-  const {text}=nextLine()
+function bossBrief(){
+  const {name,type}=bosses[level]
+  modal({kicker:(duelOnly?'Duel libre':'Mairie sauvée !')+'   ·   '+stages[level].name,
+    heading:name,style:'showdown',
+    body:`<div class="dispatch">${portrait(type)}<div><h3>${['Le roi des pièces jaunes','La terreur du rond-point','La reine du déambulateur'][level]}</h3>
+    <p>${['Bernard fait pleuvoir les euros. Faufilez-vous entre les pièces !','Son scooter de compétition fonce en ligne droite. Sortez de la trajectoire rouge !','Monique fait tomber des blocs de glace. Ne restez pas sur les cercles rouges !'][level]}</p></div></div>
+    <p>Tournez autour du géant, maintenez la distribution et esquivez les ondes de choc au dernier moment. Quand le géant s’essouffle, les avis comptent double.</p>
+    <div class="desktopRules"><kbd>←</kbd><kbd>→</kbd> Tourner <kbd>Espace</kbd> Avis <kbd>Maj</kbd> Esquive</div>
+    <p class="mobileRules">Flèches pour tourner, enveloppe pour les avis et éclair pour esquiver.</p>
+    <p class="padRules">Stick gauche · Tourner   ✕ / A · Avis   R2 · Esquive</p>`,
+    actions:[['Entrer dans l’arène',()=>start('boss'),'trophy'],[duelOnly?'Choisir une étape':'Menu principal',duelOnly?chapterSelect:menu,duelOnly?'map':'home']]})
+}
+function say(type,alias){
+  if(voiceTime>0||(sound.ctx&&!muted&&settings.voices&&!sound.canSpeak()))return
   const b=$('#dialogue');if(!b)return
+  const {text,index}=nextLine()
   const [name,,variant]=personas[type]
-  const caption=variant?text.replace('agriculteur','agricultrice').replace('bricoleur','bricoleuse').replace('étranger','étrangère').replace('croyant','croyante').replace(' né ',' née ').replace(' marié ',' mariée '):text
-  b.innerHTML=portrait(type)+'<div><strong>'+name+'</strong><span>« '+caption+' ! »</span></div>'
-  b.hidden=false;voiceTime=2.35;sound.speak(text,variant)
+  b.innerHTML=portrait(type)+'<div><strong>'+(alias||name)+'</strong><span>« '+text+' »</span></div>'
+  b.hidden=false
+  const duration=sound.speak(text,variant,spoken[index])
+  voiceTime=Math.max(2.1,duration||text.length/16)+.2
 }
 async function start(which,intro=false){
-  modal({kicker:'Étape 0'+(level+1),heading:which==='ride'?'En selle…':'Tous à la mairie…',body:'<div class="loading"></div>'})
+  modal({kicker:'Étape 0'+(level+1),heading:which==='ride'?'En selle…':which==='boss'?'Place au géant…':'Tous à la mairie…',body:'<div class="loading"></div>'})
   game?.dispose();game=null;paused=false;keys.clear();sound.pause(false)
   mode=which
   try{
-    const [stage,ride,defense]=await preload()
+    const [stage,ride,defense,boss]=await preload()
     await stage.initialize()
     hud.className=which
     sound.level(level)
     const api={hud,sound,keys,say,level,delivered,end,intro,settings,pad:control.pad,rumble:control.rumble}
-    game=which==='ride'?ride.createRide(api):defense.createDefense(api)
+    game=which==='ride'?ride.createRide(api):which==='boss'?boss.createBoss(api):defense.createDefense(api)
     game.render()
   }catch(e){
     console.error(e);loaded=null
@@ -191,12 +207,31 @@ function end(win,result){
       return
     }
   }
+  if(mode==='defense'&&win){
+    town=result
+    if(!single)checkpoint(level,'boss',reports,road,town)
+    bossBrief()
+    return
+  }
+  if(mode==='boss'&&!win){
+    modal({kicker:bosses[level].name,heading:'Vélo hors service !',
+      body:'<p>Le géant tient encore debout après '+result.hits+' avis. Sortez des zones rouges, puis utilisez l’esquive quand le cercle atteint votre vélo.</p>',
+      actions:[['Retenter le duel',()=>start('boss'),'rotate-ccw'],['Menu principal',menu,'home']]})
+    return
+  }
   if(!win){
     modal({kicker:s.name,heading:mode==='ride'?'Vélo hors service !':'La mairie a cédé !',
       body:'<p>'+(mode==='ride'?delivered+' avis distribués. Évitez les voitures et changez de côté dès qu’un habitant arrive sur la route.':'Le budget est épuisé. Placez les stands entre deux allées pour calmer la foule à chacun de ses passages.')+'</p>',
       actions:[['Réessayer',()=>start(mode),'rotate-ccw'],['Menu principal',menu,'home']]})
     return
   }
+  if(duelOnly){
+    modal({kicker:bosses[level].name,heading:'Géant calmé !',
+      body:`<div class="result"><b>${result.hits}<small>Avis</small></b><b>${result.dodges}<small>Esquives parfaites</small></b><b>${number(result.duelBonus)}<small>Points</small></b></div>`,
+      actions:[['Choisir une étape',chapterSelect,'map'],['Rejouer le duel',()=>start('boss'),'rotate-ccw'],['Menu principal',menu,'home']]})
+    return
+  }
+  result={...town,...result}
   const report={...road,...result,delivered}
   const best=record(level,report)
   if(!single)reports[level]=report
@@ -207,10 +242,10 @@ function end(win,result){
     save('progress',null)
   }else if(!single)checkpoint(level+1,'ride',reports,null)
   const list=final?reports.flatMap(r=>r.cuts):result.cuts
-  modal({kicker:final?'Les trois mairies ont tenu':s.name+'   ·   Étape réussie',heading:final?'Tournée générale !':'Mairie sauvée !',style:'debrief',
+  modal({kicker:final?'Les trois mairies ont tenu':s.name+'   ·   Étape réussie',heading:final?'Tournée générale !':'Géant calmé !',style:'debrief',
     body:`${rating(stars(report,level))}
     <div class="result"><b>${result.budget} %<small>Budget restant</small></b><b>${number(score)}<small>Points${single?'':' cumulés'}</small></b><b>${found.size}/25<small>Bingo</small></b></div>
-    <p>${report.boss?'<strong>Roi des retraites calmé · +500 pts</strong><br>':''}${final?'Record de campagne · '+number(read('best',0)):'Record de l’étape · '+number(best.score)} points</p>
+    <p><strong>${bosses[level].name} · +${number(report.duelBonus)} pts</strong><br>${report.boss?'<strong>Roi des retraites calmé · +500 pts</strong><br>':''}${final?'Record de campagne · '+number(read('best',0)):'Record de l’étape · '+number(best.score)} points</p>
     <p class="fine">Une étoile pour la mairie, une pour la tournée complète et une pour ${Math.floor(s.count/3)} lancers parfaits avec 80 % du budget préservé.</p>
     <h3>Arbitrages fictifs</h3>${list.length?'<div class="report">'+list.map(c=>'<p><strong>'+c[0]+'</strong> · '+c[1]+'</p>').join('')+'</div>':'<p>Aucune coupe. Le conseil municipal demande un recomptage.</p>'}`,
     actions:[[single?'Choisir une étape':final?'Rejouer':'Étape suivante',single?chapterSelect:()=>brief(final?0:level+1),final?'rotate-ccw':'flag'],['Menu principal',menu,'home']]})
@@ -231,7 +266,7 @@ function pause(){
   if(!game||pauseBtn.hidden)return
   paused=true;keys.clear();game.suspendMeter();sound.pause(true)
   modal({kicker:stages[level].name,heading:'Pause',back:resume,actions:[
-    ['Reprendre',resume,'play'],['Comment jouer',()=>help(pause),'gamepad-2'],['Bingo des retraités',()=>bingo(pause),'grid-3x3'],...(mode==='ride'?[['Mode photo',takePhoto,'camera']]:[]),['Réglages',()=>preferences(modal,pause,sound,true),'settings'],['Recommencer la phase',()=>start(mode),'rotate-ccw'],['Menu principal',menu,'home']
+    ['Reprendre',resume,'play'],['Comment jouer',()=>help(pause),'gamepad-2'],['Le bingo boomer',()=>bingo(pause),'grid-3x3'],...(mode==='ride'?[['Mode photo',takePhoto,'camera']]:[]),['Réglages',()=>preferences(modal,pause,sound,true),'settings'],['Recommencer la phase',()=>start(mode),'rotate-ccw'],['Menu principal',menu,'home']
   ]})
 }
 $('#continue').onclick=continueRun

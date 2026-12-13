@@ -27,7 +27,7 @@ export const read=(k,fallback)=>{
   try{return JSON.parse(localStorage.getItem('rg1.'+k))??fallback}catch{return fallback}
 }
 export const save=(k,v)=>{try{localStorage.setItem('rg1.'+k,JSON.stringify(v))}catch{}}
-export const found=new Set(read('bingo',[]))
+export const found=new Set(read('boomer',[]))
 let queue=[]
 export function nextLine(){
   if(!queue.length){
@@ -38,6 +38,6 @@ export function nextLine(){
   }
   const i=queue.shift(),fresh=!found.has(i)
   found.add(i)
-  if(fresh)save('bingo',[...found])
-  return {text:lines[i],fresh}
+  if(fresh)save('boomer',[...found])
+  return {text:lines[i],fresh,index:i}
 }

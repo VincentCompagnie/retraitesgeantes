@@ -1,7 +1,7 @@
 // Music, voices and foley are rendered locally. The real-time graph only has
 // to move the sound sources and mix the layers, even during a crowded wave.
 const base = './sounds/'
-const busLevel = {menu:.42, ride:.53, defense:.54}
+const busLevel = {menu:.42, ride:.53, defense:.54, boss:.54}
 const routes = ['ride','ride-rain','ride-snow']
 const skies = ['sun','rain','snow']
 const wheels = ['motor','cassette','tyres','wind']
@@ -56,7 +56,7 @@ export class AudioGame {
       this.score=bus(c,this.channels.music)
       this.outdoors=bus(c,this.channels.sfx)
       this.loadBank('effects').then(([b,t])=>{this.effects=b;this.sounds=t})
-      this.loadBank('voix').then(([b,t])=>{this.voices=b;this.cues=t})
+      this.voiceReady=this.loadBank('voix').then(([b,t])=>{this.voices=b;this.cues=t})
       this.beginScene()
     }
     if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{})
@@ -64,7 +64,7 @@ export class AudioGame {
 
   load(name) {
     if (!this.buffers.has(name)) {
-      const promise=fetch(base+name+'.mp3')
+      const promise=fetch(base+name+'.mp3'+(name==='voix'||name==='market'?'?v=3':''))
         .then(r=>r.ok ? r.arrayBuffer() : Promise.reject())
         .then(raw=>this.decoder
           ? this.decoder.decodeAudioData(raw.slice(0)).catch(()=>this.ctx.decodeAudioData(raw))
@@ -79,7 +79,7 @@ export class AudioGame {
   }
 
   loadBank(name) {
-    const times=fetch(base+name+'.json').then(r=>r.json()).catch(()=>null)
+    const times=fetch(base+name+'.json'+(name==='voix'?'?v=3':'')).then(r=>r.json()).catch(()=>null)
     return Promise.all([this.load(name),times])
   }
 
@@ -101,7 +101,7 @@ export class AudioGame {
     this.muted=on
     if(!this.ctx)return
     this.master.gain.value=on ? 0 : .82
-    if(on)this.stopVoice()
+    if(on){this.stopVoice();this.endReplay()}
   }
 
   pause(on) {
@@ -133,11 +133,16 @@ export class AudioGame {
     this.last={}
     const scene=this.scene={mode,region,layers:{},heat:0,speed:0,elapsed:0,chain:0}
     this.track=null
-    const ride=mode==='ride',defense=mode==='defense'
-    const theme=ride?routes[region]:mode
+    const ride=mode==='ride',defense=mode==='defense',boss=mode==='boss'
+    const theme=ride?routes[region]:boss?'boss-fight':mode
     const keep=new Set(['voix','effects',theme])
-    if(ride||defense)keep.add('market').add(skies[region])
-    if(ride){keep.add('dispatch-'+region);wheels.forEach(k=>keep.add(k))}
+    if(boss){
+      keep.add('duel')
+      if(!this.duelBank)this.loadBank('duel').then(([b,t])=>{this.duelBank=b;this.duelCues=t})
+    }
+    if(ride||defense||boss)keep.add('market').add(skies[region])
+    if(ride)keep.add('dispatch-'+region)
+    if(ride||boss)wheels.forEach(k=>keep.add(k))
     if(defense)keep.add('tension')
     // Keep only this scene's decoded audio. A full campaign should not retain
     // all six scores, three sets of weather and the four bicycle loops.
@@ -146,11 +151,12 @@ export class AudioGame {
 
     const themeReady=this.layer(scene,theme,this.score,busLevel[mode])
     themeReady.then(track=>{if(scene===this.scene)this.track=track})
-    if(!ride&&!defense)return
+    if(!ride&&!defense&&!boss)return
     this.layer(scene,'market',this.outdoors,ride ? .076 : .117)
     this.layer(scene,skies[region],this.outdoors,[.109,.158,.131][region])
-    if(ride){
+    if(ride||boss){
       for(const source of wheels)this.layer(scene,source,this.outdoors,0,true)
+      if(boss)return
       this.load('dispatch-'+region).then(buffer=>{
         if(!buffer||this.scene!==scene||c.currentTime-now>1.3||!this.canSpeak())return
         this.dialogue(buffer,0,buffer.duration,1,.6,true)
@@ -198,7 +204,7 @@ export class AudioGame {
 
   ride(dt,speed,steer,boost) {
     const s=this.scene
-    if(s?.mode!=='ride'||this.paused)return
+    if(!s||!['ride','boss'].includes(s.mode)||this.paused)return
     // Limit parameter traffic on fast displays. Interpolate on the audio
     // clock, so a stuttering video frame never produces a pitch step.
     s.elapsed+=Math.max(.001,dt||0)
@@ -260,15 +266,46 @@ export class AudioGame {
     if(dispatch)this.nextVoice=0 // The first resident always takes priority.
   }
 
-  speak(text,variant=0) {
+  endReplay(){
+    this.replayId=(this.replayId||0)+1
+    this.replayPlayer?.stop()
+    this.replayPlayer=null
+    if(this.replayContext){
+      this.replayContext.close().catch(()=>{})
+      this.replayContext=null
+    }
+  }
+
+  async replay(text,variant=0){
+    this.endReplay()
+    if(this.muted||!this.mixLevels.voices)return 0
+    if(!this.ctx)this.unlock()
+    if(!this.ctx)return 0
+    const id=this.replayId
+    // A separate short-lived audio graph leaves the game and its music frozen.
+    const c=this.paused?(this.replayContext=new (window.AudioContext||window.webkitAudioContext)()):this.ctx
+    if(c.state!=='running')await c.resume()
+    await this.voiceReady
+    const cue=this.cues?.[text]?.[variant]
+    if(!cue||!this.voices||this.replayId!==id||this.muted)return 0
+    const player=c.createBufferSource()
+    this.replayPlayer=player
+    player.buffer=this.voices
+    player.connect(bus(c,c.destination,.8*this.mixLevels.voices))
+    player.start(c.currentTime,cue[0],cue[1])
+    player.onended=()=>{if(this.replayId===id)this.endReplay()}
+    return cue[1]
+  }
+
+  speak(text,variant=0,spoken=text) {
     if(!this.canSpeak()||!text)return
     const index=Math.abs(Math.round(variant))%2||0
-    const cue=this.cues?.[text.replace(/[ !?.]+$/u,'')]?.[index]
+    const cue=this.cues?.[text]?.[index]
     if(this.voice)this.stopVoice()
     if(cue&&this.voices){
       const rate=1+.032*Math.sin(variant*2.7+this.ctx.currentTime)
       this.dialogue(this.voices,cue[0],cue[1],rate)
-      return
+      return cue[1]/rate
     }
     // A disconnected or unsupported decoder may use an installed French
     // voice. No remote speech service or unrelated default language.
@@ -276,7 +313,7 @@ export class AudioGame {
     if(!speech || speech.speaking || !window.SpeechSynthesisUtterance)return
     const voices=speech.getVoices().filter(v=>v.localService&&/^fr[-_]/i.test(v.lang))
     if(!voices.length)return
-    const u=new SpeechSynthesisUtterance(text)
+    const u=new SpeechSynthesisUtterance(spoken)
     u.voice=voices[index%voices.length]
     u.lang=u.voice.lang
     u.pitch=index?1.08:.88
@@ -285,7 +322,9 @@ export class AudioGame {
     this.utterance=u
     u.onend=u.onerror=()=>{if(this.utterance===u)this.utterance=null}
     speech.speak(u)
-    this.duck(2.2)
+    const length=Math.max(1.7,spoken.length/15)
+    this.duck(length)
+    return length
   }
 
   play(name,pan=0) {
@@ -296,8 +335,9 @@ export class AudioGame {
     if(name==='perfect')this.scene.chain=now-this.last.perfect<3.12 ? Math.min(4,this.scene.chain+1) : 0
     if(name==='hit'||name==='deliver')delete this.last.perfect
     this.last[name]=now
-    const cue=this.sounds?.[name]
-    if(!cue||!this.effects){
+    const duel=this.mode==='boss'&&this.duelBank&&this.duelCues?.[name]
+    const cue=duel||this.sounds?.[name]
+    if(!cue||(!duel&&!this.effects)){
       // A short confirmation while the first asset bank is still in flight.
       if(name==='click'||name==='bell'||name==='countdown'){
         const osc=c.createOscillator(),gain=bus(c,this.channels.sfx,.122)
@@ -308,7 +348,7 @@ export class AudioGame {
       return
     }
     const player=c.createBufferSource()
-    player.buffer=this.effects
+    player.buffer=duel?this.duelBank:this.effects
     if(name==='throw'||name==='hit'||interval[name])player.playbackRate.value=.961+Math.random()*.078
     // The reward flourish climbs D-E-F-G-A for consecutive perfect deliveries.
     if(name==='perfect')player.playbackRate.value=2**([0,2,3,5,7][this.scene.chain]/12)

@@ -69,10 +69,12 @@ export function controller(settings,keys){
       return
     }
     if(edge(9)){back();return}
-    if(mode==='ride'){
-      if(b[0]){keys.add('Space');lastButton=true}
+    if(mode==='ride'||mode==='boss'){
+      const boss=mode==='boss'
+      if(boss&&(edge(7)||edge(1)||edge(5)))action('ShiftLeft')
+      if(b[0]||boss&&b[2]){keys.add('Space');lastButton=true}
       else if(lastButton){lastButton=null;keys.delete('Space')}
-      if(edge(0))action('Space')
+      if(edge(0)||boss&&edge(2))action('Space')
       return
     }
     if(edge(1)){back();return}

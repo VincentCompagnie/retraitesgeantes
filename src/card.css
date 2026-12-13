@@ -1,0 +1,137 @@
+#panel.boomer{
+  width:min(940px,92vw);
+  padding:clamp(16px,2.7vh,29px);
+  background:radial-gradient(ellipse at 86% 0%,#224a55aa,transparent 58%),linear-gradient(156deg,#102b3c,#061620);
+}
+.boomer .dismiss{border:1px solid #fff4;z-index:2}
+.boomer .kicker{font-size:clamp(14px,1.96vh,18px)}
+.boomer h2{margin:4px 0 14px;font-size:clamp(26px,4.45vh,44px)}
+.boomer .grid{
+  gap:4px;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  grid-template-rows:auto repeat(5,auto)
+}
+.boomer .grid>b{
+  padding:.12em 0;
+  background:linear-gradient(150deg,#ff4b22,#d6180f);
+  color:var(--paper);
+  font:400 clamp(18px,2.9vh,28px)/1.08 var(--title);
+  border-radius:4px 4px 0 0;
+  transform:skewX(-5deg);
+  text-shadow:0 2px #8e100a;
+}
+#panel.boomer .grid>div{
+  font:700 clamp(14px,min(1.86vw,2.1vh),19px)/1.075 var(--font);
+  padding:0;
+  min-height:clamp(60px,10vh,99px);
+  border:none;
+  background:#d8f1ff10;
+  box-shadow:inset 0 0 0 1px #e2fbff2b;
+  color:#e4f0f3;
+  place-items:stretch;
+  min-width:0;
+}
+.boomer .grid button{
+  position:relative;
+  border-radius:4px;
+  padding:.25em .32em;
+  min-width:0;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  hyphens:auto;
+}
+.boomer .grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #79f5e5;background:#58d4ce21;color:#fff}
+#panel.boomer .grid button:focus-visible,.using-pad #panel.boomer .grid button:focus{
+  z-index:2;outline:3px solid #fff;outline-offset:0;
+}
+.boomer .grid button>small{display:none;font:inherit}
+#panel.boomer .grid>div.marked{background:linear-gradient(152deg,#ffde51,#fbbd1b);color:var(--ink)}
+.boomer .marked button[aria-pressed=true]{color:inherit;box-shadow:inset 0 0 0 3px #fff;background:#fff9db99}
+.boomer .marked svg{position:absolute;top:3px;right:4px;width:.88em;height:.88em;stroke-width:3}
+.boomer .marked button{padding-top:.95em}
+.boomer .quoteStrip{
+  display:flex;
+  align-items:center;
+  gap:18px;
+  margin-top:9px;
+  border:1px solid #49738788;
+  background:#031017bb;
+  border-radius:7px;
+  padding:12px 16px;
+  min-height:92px;
+}
+.cardReadout{flex:1}
+.cardReadout strong{
+  color:#8ee9dc;
+  text-transform:uppercase;
+  font:800 14px/1.1 var(--font);
+  letter-spacing:.075em
+}
+.cardReadout blockquote{
+  font:700 clamp(18px,2.6vh,24px)/1.12 var(--font);
+  margin:4px 0 0;
+  text-wrap:pretty
+}
+.cardVoices{display:flex;gap:8px}
+.cardVoices button{
+  font:700 17px var(--font);
+  gap:6px;padding:6px 9px 6px 6px;
+  border-radius:28px;background:#1a3b4c;
+  box-shadow:inset 0 0 0 1px #abc8d24a
+}
+.cardVoices .portrait{width:37px;border-width:2px}
+.cardVoices svg{color:var(--gold)}
+.cardVoices button.listening{color:var(--ink);background:var(--gold)}
+.cardVoices button.listening svg{color:inherit;animation:voicePulse .68s alternate infinite}
+@keyframes voicePulse{to{transform:scale(.8);opacity:.5}}
+.boomer .quoteStrip p{width:270px;color:#c0dbe4;font-size:15px;line-height:1.24;margin:0}
+@media(hover:hover){
+  .boomer .grid button:hover{background:#fff2;box-shadow:inset 0 0 0 2px #fff8}
+  .cardVoices button:hover{box-shadow:inset 0 0 0 2px var(--gold)}
+}
+@media(max-width:780px),(max-height:635px),(max-width:880px) and (max-height:720px){
+  .boomer .grid{grid-template-rows:auto repeat(5,1fr)}
+  .boomer .grid button>small{display:inline}
+  .boomer .grid button>span{display:none}
+  #panel.boomer .grid>div{font-size:clamp(14px,3.8vw,18px);min-height:clamp(47px,9vh,75px)}
+  .boomer .grid button{padding:3px}
+  .boomer .marked button{padding-top:15px}
+  .boomer .grid{gap:3px}
+}
+@media(max-width:780px){
+  #panel.boomer{padding:14px 10px;width:94vw}
+  .boomer .dismiss{top:12px;right:12px}
+  .boomer .quoteStrip{padding:12px;flex-direction:column;align-items:stretch;gap:10px;min-height:162px}
+  .boomer .quoteStrip p{width:100%;font-size:14px}
+  .cardReadout blockquote{font-size:19px}
+  .cardVoices{justify-content:center}
+  .cardVoices button{flex:1;max-width:180px}
+}
+@media(max-height:635px) and (min-width:560px){
+  #panel.boomer{padding:10px 12px}
+  .boomer .dismiss{top:8px;right:10px}
+  .boomer h2{margin:0 0 10px;font-size:24px}
+  .boomer .kicker{float:right;padding:6px 45px 0 0}
+  .boomer .cardBody{display:grid;grid-template-columns:62% 1fr;gap:8px}
+  #panel.boomer .grid>div{min-height:clamp(42px,11vh,66px);font-size:clamp(14px,1.92vw,18px)}
+  .boomer .quoteStrip{margin:0;padding:10px;flex-direction:column;align-items:stretch;gap:10px;justify-content:center}
+  .boomer .quoteStrip p{width:100%;font-size:14px}
+  .cardReadout{flex:none}
+  .cardVoices{flex-direction:column}
+  .cardVoices button{max-width:none;justify-content:flex-start;padding:4px 7px}
+  .cardVoices button svg{margin-left:auto}
+  .cardVoices .portrait{width:31px}
+}
+
+@media(max-height:635px) and (max-width:559px){
+  #panel.boomer{padding:10px 8px}
+  .boomer h2{margin-bottom:8px}
+  .boomer .dismiss{top:8px;right:8px}
+  #panel.boomer .grid>div{min-height:44px}
+  .boomer .marked button{padding-top:12px}
+  .boomer .marked svg{height:.76em;top:2px;right:2px}
+  .boomer .quoteStrip{padding:8px;margin-top:8px;gap:6px;min-height:142px}
+  .cardReadout blockquote{font-size:17px}
+  .cardVoices button{padding:4px 5px}
+  .cardVoices .portrait{width:30px}
+}

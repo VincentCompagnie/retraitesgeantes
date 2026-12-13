@@ -1,6 +1,8 @@
 # Retraites Géantes
 
-Jeu satirique en français pour navigateur. Trois tournées en vélo électrique à Saint-Rémy-de-Provence, Pont-l’Évêque et Chamonix alternent avec huit vagues de défense de mairie. Les répliques des habitants complètent un bingo de 25 cases.
+Jeu satirique en français pour navigateur. Trois tournées en vélo électrique à Saint-Rémy-de-Provence, Pont-l’Évêque et Chamonix sont chacune suivies d’une défense de mairie puis d’un combat contre un géant. La campagne comporte huit vagues de défense, trois arènes et 25 répliques à collectionner.
+
+[Jouer en ligne](https://retraitesgeantes.vinceflibustier.chatgpt.site/) · [Affiche des trois étapes](public/affiche-promo.png)
 
 ## Déploiement Plesk
 
@@ -15,7 +17,7 @@ Le dossier de publication doit être dédié au jeu. Les ressources et les modul
 
 ## Jouer
 
-**Jouer** démarre une campagne. Dans le briefing, **Choisir une étape** ouvre la partie libre sans effacer la campagne. **Continuer** reprend au début de la dernière phase atteinte, tournée ou défense. Commencer une nouvelle tournée de campagne en Provence remplace la sauvegarde. Les réglages, les records et le bingo restent sur le navigateur utilisé.
+**Jouer** démarre une campagne. Dans le briefing, **Choisir une étape** ouvre la partie libre sans effacer la campagne. **Continuer** reprend au début de la dernière phase atteinte, tournée, défense ou duel. Commencer une nouvelle tournée de campagne en Provence remplace la sauvegarde. Les réglages, les records et le bingo restent sur le navigateur utilisé.
 
 | Action | Clavier et souris | Manette standard | Tactile |
 | --- | --- | --- | --- |
@@ -26,6 +28,9 @@ Le dossier de publication doit être dédié au jeu. Les ressources et les modul
 | Construire ou améliorer | Clic sur le terrain | Croix directionnelle puis ✕ ou A | Toucher l’emplacement |
 | Lancer une vague | Espace ou bouton | □ ou X | Bouton de vague |
 | Sonner la cloche | Espace pendant la vague | △ ou Y | Cloche |
+| Tourner dans l’arène | ← → ou Q D | Stick gauche | Flèches |
+| Envoyer des avis en continu | Maintenir Espace | Maintenir ✕ ou A | Maintenir l’enveloppe |
+| Esquiver | Maj ou ↑ | R2 | Éclair |
 | Pause | Échap ou P | Options ou Menu | Pause |
 
 ### Tournée
@@ -36,7 +41,17 @@ Le vélo avance seul. Maintenir la distribution pour envoyer automatiquement les
 
 Placer un stand sur un **+**, puis le sélectionner à nouveau pour l’améliorer. Les améliorations coûtent quatre puis huit crédits. La revente rembourse tout entre deux vagues. Le café ralentit et renforce le loto de 50 %. Le loto distrait jusqu’à trois personnes et la sono monte en puissance sur une même cible. La cloche immobilise la foule pendant 2,5 secondes. Le bouton de vague change la vitesse de simulation.
 
-Les deux seuils de progression coûtent chacun dix points de budget par vague. Chaque arrivée à la mairie coûte vingt points, celle du Roi des retraites en coûte quarante. La pluie accélère les véhicules en Normandie. En Haute-Savoie, chaque seuil franchi ravive la colère des manifestants. Une mairie sauvée rapporte une étoile. Livrer toutes les maisons en ajoute une. La troisième exige 80 % du budget préservé et au moins un tiers de lancers parfaits.
+Les deux seuils de progression coûtent chacun dix points de budget par vague. Chaque arrivée à la mairie coûte vingt points, celle du Roi des retraites en coûte quarante. La pluie accélère les véhicules en Normandie. En Haute-Savoie, chaque seuil franchi ravive la colère des manifestants. Une victoire dans l’arène rapporte une étoile. Livrer toutes les maisons en ajoute une. La troisième exige 80 % du budget préservé et au moins un tiers de lancers parfaits.
+
+### Arènes des géants
+
+La victoire en défense sauvegarde le budget de la mairie et débloque le combat. Bernard le Flambeur lance des pièces en Provence. Chantal la Tornade charge en scooter sous la pluie normande. Monique des Glaces provoque des avalanches à Chamonix. On peut aussi y accéder par **Jouer → Choisir une étape → ville → Affronter le boss directement**. Ce raccourci préserve la sauvegarde et ne donne aucun point de campagne.
+
+Tourner autour du géant, éviter les zones rouges et maintenir la distribution. Le coursier vise tout seul. Esquiver quand le cercle atteint le vélo pour traverser l’onde de choc. Une esquive parfaite renforce l’avis suivant. Pendant les pauses du géant, les avis ordinaires comptent double. La victoire rapporte 500 points, plus 100 par cœur restant et 50 par esquive parfaite.
+
+### Le bingo boomer
+
+Les 25 cases s’allument au fil de la partie. Choisir une case dorée pour réécouter la phrase avec la voix de Bernard ou de Chantal. Les deux versions sont livrées avec le jeu. Cette collection est indépendante de la grille de la version 2. Les sauvegardes de campagne existantes restent utilisables.
 
 ### Image et son
 
@@ -55,7 +70,7 @@ npm run build
 npm run preview
 ```
 
-La commande de compilation produit `dist/`. Les trois suites Playwright de `npm test` utilisent Chromium. Définir la variable `CHROMIUM` avec le chemin du navigateur si nécessaire ou lancer `npx playwright install chromium`. Les tests accélèrent la simulation et ne calculent que les images observées. Ils couvrent les trois étapes, les défaites, les entrées clavier et tactiles, une manette simulée, la sauvegarde et le mode photo. La variable facultative `CAPTURES` désigne un dossier existant pour les captures. Pour mettre à jour le site après une modification de `main`, publier le contenu de `dist/` à la racine de la branche `plesk`.
+La commande de compilation produit `dist/`. Les cinq suites Playwright de `npm test` utilisent Chromium. Définir la variable `CHROMIUM` avec le chemin du navigateur si nécessaire ou lancer `npx playwright install chromium`. Les tests accélèrent la simulation et ne calculent que les images observées. Ils couvrent les trois étapes, les défaites, les entrées clavier et tactiles, une manette simulée, la sauvegarde, le mode photo, les trois combats et la lecture des 50 prises du bingo. La variable facultative `CAPTURES` désigne un dossier existant pour les captures. Pour mettre à jour le site après une modification de `main`, publier le contenu de `dist/` à la racine de la branche `plesk`.
 
 Le rendu utilise Three.js et WebGL 2. Le mode Cinéma ajoute occlusion ambiante, halos et étalonnage colorimétrique. Les villages et les places utilisent des groupes d’objets instanciés pour limiter le coût du rendu. Le coursier et son vélo sont produits dans Blender avec `blender --background --python art/cyclist.py`. Le modèle exporté est déjà inclus. Les personnages, décors et stands utilisent des maillages procéduraux. Le dossier `art/` contient aussi les générateurs de la partition, des voix et du lettrage. Les illustrations du menu, des étapes et des dialogues sont générées avec une IA. Voir les [crédits des voix](public/sounds/credits.txt) et les [licences](public/licences).
 

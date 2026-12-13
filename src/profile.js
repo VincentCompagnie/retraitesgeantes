@@ -13,7 +13,7 @@ export const settings={
 export const weatherNames=['Grand soleil','Pluie battante','Neige']
 export const weatherIcons=['sun','cloud-rain','snowflake']
 export const stars=(r,n)=>1+Number(r.delivered===stages[n].count)+Number(r.budget>=80&&r.perfect>=Math.floor(stages[n].count/3))
-export const points=r=>r.delivered*100+r.budget*10+r.calm*25+(r.bonus||0)+(r.boss?500:0)
+export const points=r=>r.delivered*100+r.budget*10+r.calm*25+(r.bonus||0)+(r.boss?500:0)+(r.duelBonus||0)
 export const number=v=>v.toLocaleString('fr-FR')
 const safe=v=>Number.isSafeInteger(v)&&v>=0&&v<1e6?v:0
 export function record(n,r){
@@ -22,16 +22,19 @@ export function record(n,r){
   save('record'+n,result)
   return result
 }
-export function checkpoint(level,phase,reports,ride){
-  save('progress',{level,phase,reports:reports.map(r=>({...r,cuts:r.cuts.map(c=>cuts.indexOf(c))})),ride})
+export function checkpoint(level,phase,reports,ride,defense=null){
+  const pack=r=>({...r,cuts:r.cuts.map(c=>cuts.indexOf(c))})
+  save('progress',{level,phase,reports:reports.map(pack),ride,defense:defense&&pack(defense)})
 }
 export function saved(){
   const data=read('progress',null)
-  if(!data||![0,1,2].includes(data.level)||!['ride','defense'].includes(data.phase)||!Array.isArray(data.reports)||data.level!==data.reports.length)return null
+  if(!data||![0,1,2].includes(data.level)||!['ride','defense','boss'].includes(data.phase)||!Array.isArray(data.reports)||data.level!==data.reports.length)return null
   const road=r=>({delivered:safe(r?.delivered),perfect:safe(r?.perfect),bonus:safe(r?.bonus),streak:safe(r?.streak)})
-  const reports=data.reports.map(r=>({...road(r),budget:safe(r?.budget),calm:safe(r?.calm),boss:!!r?.boss,
-    cuts:(Array.isArray(r?.cuts)?r.cuts:[]).filter(i=>Number.isInteger(i)&&cuts[i]).map(i=>cuts[i])}))
-  return {level:data.level,phase:data.phase,reports,ride:road(data.ride)}
+  const unpack=r=>({...road(r),duelBonus:safe(r?.duelBonus),budget:safe(r?.budget),calm:safe(r?.calm),boss:!!r?.boss,
+    cuts:(Array.isArray(r?.cuts)?r.cuts:[]).filter(i=>Number.isInteger(i)&&cuts[i]).map(i=>cuts[i])})
+  const reports=data.reports.map(unpack)
+  if(data.phase==='boss'&&!data.defense)return null
+  return {level:data.level,phase:data.phase,reports,ride:road(data.ride),defense:data.defense&&unpack(data.defense)}
 }
 export function writeBadge(){
   const node=document.querySelector('#continue'),state=saved()
