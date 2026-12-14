@@ -31,6 +31,7 @@ function navigate(buttons,dx,dy){
   near?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 const axis=v=>Math.abs(v)>.18?Math.sign(v)*(Math.abs(v)-.18)/.82:0
+const hyperButtons=['Space','Delete','Enter','KeyM','BracketLeft','BracketRight',null,'KeyF']
 export function controller(settings,keys){
   let analogEdge=0,device,previous=[],repeat=0,direction='',lastButton=null
   const pad={active:false,x:0,y:0}
@@ -45,6 +46,17 @@ export function controller(settings,keys){
     if(!settings.vibrate||!pad.active)return
     const motor=device?.vibrationActuator
     if(motor?.playEffect)motor.playEffect('dual-rumble',{duration,weakMagnitude:strength,strongMagnitude:strength*.65}).catch(()=>{})
+  }
+  function move(now,b,x,y,step){
+    let dx=b[14]?-1:b[15]?1:Math.abs(x)>.48?Math.sign(x):0
+    let dy=b[12]?-1:b[13]?1:Math.abs(y)>.48?Math.sign(y):0
+    if(dx&&dy) Math.abs(x)>Math.abs(y)?dy=0:dx=0
+    const dir=dx+','+dy
+    if((dx||dy)&&(direction!==dir||now>repeat)){
+      step(dx,dy)
+      repeat=now+(direction===dir?165:335)
+    }
+    direction=dir
   }
   function update(now,mode,action,back,photo){
     if(!navigator.getGamepads||document.hidden)return
@@ -69,6 +81,13 @@ export function controller(settings,keys){
       return
     }
     if(edge(9)){back();return}
+    if(mode==='hyper'){
+      move(now,b,x,y,(dx,dy)=>action(dx<0?'ArrowLeft':dx>0?'ArrowRight':dy<0?'ArrowUp':'ArrowDown'))
+      for(let i=0;i<hyperButtons.length;i++){
+        if(hyperButtons[i]&&edge(i))action(hyperButtons[i])
+      }
+      return
+    }
     if(['loto','buffet','valises'].includes(mode)){
       const direction=Math.abs(x)>.55?Math.sign(x):Math.abs(y)>.55?2*Math.sign(y):0
       if(edge(0))action('Space')
@@ -110,15 +129,7 @@ export function controller(settings,keys){
     const first=modal?$('#panel .cta')||$('#panel input'):mode==='defense'?$('.stand.selected'):$('#play')
     if(!buttons.includes(document.activeElement))(first||buttons[0])?.focus({preventScroll:true})
     if(edge(0)&&buttons.includes(document.activeElement)){document.activeElement.click();return}
-    let dx=b[14]?-1:b[15]?1:Math.abs(x)>.48?Math.sign(x):0
-    let dy=b[12]?-1:b[13]?1:Math.abs(y)>.48?Math.sign(y):0
-    if(dx&&dy) Math.abs(x)>Math.abs(y)?dy=0:dx=0
-    const dir=dx+','+dy
-    if((dx||dy)&&(direction!==dir||now>repeat)){
-      navigate(buttons,dx,dy)
-      repeat=now+(direction===dir?165:335)
-    }
-    direction=dir
+    move(now,b,x,y,(dx,dy)=>navigate(buttons,dx,dy))
   }
   return {pad,update,rumble}
 }

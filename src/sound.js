@@ -8,7 +8,7 @@ import duelCues from './cues/duel.json'
 
 const base = './sounds/'
 const voiceVersion='?v=eleven5'
-const busLevel = {menu:.42, ride:.53, defense:.54, boss:.54, downhill:.53, dance:.63, terminal:.46,loto:.47,buffet:.49,valises:.49}
+const busLevel = {menu:.42, ride:.53, defense:.54, boss:.54, downhill:.53, dance:.63, terminal:.46,loto:.47,buffet:.49,valises:.49,hyper:.49}
 const routes = ['ride','ride-rain','ride-snow']
 const skies = ['sun','rain','snow']
 const wheels = ['motor','cassette','tyres','wind']

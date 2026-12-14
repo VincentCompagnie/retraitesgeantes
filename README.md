@@ -1,6 +1,6 @@
 # Retraites Géantes
 
-Jeu satirique en français pour navigateur. La campagne se déroule en onze épreuves, entre trois villes et trois boss. Les 25 répliques du bingo existent avec cinq voix différentes.
+Jeu satirique en français pour navigateur. La campagne se déroule en douze épreuves, entre trois villes et trois boss. Les 25 répliques du bingo existent avec cinq voix différentes.
 
 [Jouer en ligne](https://retraitesgeantes.vinceflibustier.chatgpt.site/) · [Voir la bande-annonce](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce) · [Pochette PC CD-ROM](public/pochette.png)
 
@@ -8,9 +8,9 @@ Jeu satirique en français pour navigateur. La campagne se déroule en onze épr
 | --- | --- |
 | Saint-Rémy-de-Provence | Vélo, défense de la mairie, Bernard, descente, bal des seniors, dernier TER |
 | Pont-l’Évêque | Évasion du loto, buffet à volonté, Chantal |
-| Chamonix | Valises de Bernard, Monique des Glaces |
+| Chamonix | Valises de Bernard, ruée à l’hyper, Monique des Glaces |
 
-Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce de 30 secondes montre les onze épreuves et fait entendre sept répliques. Le lecteur de `bande-annonce.html` permet d’accéder directement aux séquences, par exemple [la descente à 0:10](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#descente) ou [le bal à 0:12](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#bal).
+Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce de 30 secondes montre onze épreuves et fait entendre sept répliques. Le lecteur de `bande-annonce.html` permet d’accéder directement aux séquences, par exemple [la descente à 0:10](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#descente) ou [le bal à 0:12](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#bal).
 
 ## Doublage ElevenLabs
 
@@ -22,7 +22,7 @@ Vite incorpore les repères de `src/cues/` dans le JavaScript. Le site fonctionn
 
 ### Installation par ZIP
 
-Dans le gestionnaire de fichiers Plesk, extraire le contenu de `Retraites-Geantes-Plesk-ElevenLabs-30s.zip` dans `httpdocs/retraitesgeantes/` si la racine du site est `httpdocs`. Vérifier que `index.html`, `bande-annonce.html` et le dossier `assets/` se trouvent directement dans ce répertoire. Ouvrir ensuite [le jeu](https://vincentflibustier.com/retraitesgeantes/) et [la bande-annonce](https://vincentflibustier.com/retraitesgeantes/bande-annonce.html). Conserver le ZIP des sources en dehors de la racine publique.
+Dans le gestionnaire de fichiers Plesk, extraire le contenu du ZIP prêt pour Plesk dans `httpdocs/retraitesgeantes/` si la racine du site est `httpdocs`. Vérifier que `index.html`, `bande-annonce.html` et le dossier `assets/` se trouvent directement dans ce répertoire. Ouvrir ensuite [le jeu](https://vincentflibustier.com/retraitesgeantes/) et [la bande-annonce](https://vincentflibustier.com/retraitesgeantes/bande-annonce.html). Conserver le ZIP des sources en dehors de la racine publique.
 
 ### Déploiement par Git
 
@@ -80,6 +80,24 @@ Tourner autour du géant, éviter les zones rouges et maintenir la distribution.
 - **L’évasion du loto** donne deux minutes pour trouver trois chiffres, ouvrir le coffre et sortir de la salle des fêtes. La touche I affiche un indice.
 - **Le buffet à volonté** demande de servir dix clients en 50 secondes. Cliquer sur les plats ou utiliser les touches 1 à 6 dans l’ordre de la commande.
 - **Les valises de Bernard** demande douze bonnes décisions sur seize. Laisser passer les souvenirs avec la flèche gauche et saisir les billets ou les lingots avec la flèche droite.
+
+### La ruée à l’hyper
+
+À Chamonix, l’Hyper 8 ouvre ses portes juste après les valises de Bernard. Les clients se précipitent sur six frigos à −50 % et six packs de Cristaline. Après les trois vagues, il faut qu’il reste **au moins un article de chaque**. Un client qui repart avec un article peut encore le rendre tant qu’il n’a pas franchi la caisse.
+
+Placer un stand sur un **+** oblige les clients à le contourner. La dégustation les ralentit et renforce les bons de réduction, qui distraient trois clients à la fois. La caisse express gagne 60 % d’efficacité sur les chariots au retour. Pour améliorer un stand, le toucher une seconde fois. Entre les vagues, utiliser **Revendre** pour récupérer les crédits investis. Une annonce au micro immobilise toute la foule pendant 2,8 secondes. Elle se recharge en 13 secondes.
+
+| Action | Clavier | Manette |
+| --- | --- | --- |
+| Sélectionner un stand | 1, 2, 3 | L1 / R1 ou LB / RB |
+| Déplacer le curseur | Flèches | Stick gauche ou croix |
+| Poser ou améliorer | Espace | ✕ ou A |
+| Revendre | Suppr | ○ ou B |
+| Ouvrir les portes ou lancer la vague | Entrée | □ ou X |
+| Faire une annonce au micro | M | △ ou Y |
+| Changer la vitesse | F | R2 ou RT |
+
+Pour lancer [la ruée à l’hyper](https://retraitesgeantes.vinceflibustier.chatgpt.site/#hyper) seule, choisir **Jouer → Choisir une étape → Chamonix → La ruée à l’hyper** ou ajouter `#hyper` à l’adresse du jeu. La partie libre conserve la progression de la campagne.
 
 ### Le bingo boomer
 

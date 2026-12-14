@@ -21,6 +21,7 @@ try{
     await route.fulfill({response,body})
   })
   const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('rg1.progress')))
+  let legacyBossSave
   await p.goto(server.resolvedUrls.local[0])
   await p.click('#play')
   const wins=[
@@ -33,6 +34,7 @@ try{
     ['loto',{lotoBonus:721}],['buffet',{buffetBonus:668}],
     ['boss',{duel:true,hits:19,dodges:2,duelBonus:777}],
     ['valises',{valisesBonus:952}],
+    ['hyper',{hyperBonus:1255,savedStock:9,recovered:5,escaped:3}],
     ['boss',{duel:true,hits:18,dodges:3,duelBonus:757}]
   ]
   for(const [i,[phase,result]] of wins.entries()){
@@ -45,6 +47,10 @@ try{
       await p.reload()
       await p.click('#continue')
     }
+    if(phase==='hyper'){
+      assert.match(await p.textContent('#heading'),/La ruée à l’hyper/)
+      assert.equal((await saved()).defense.valisesBonus,952)
+    }
     await p.click('.cta')
     await p.locator('#hud.'+phase).waitFor({state:'visible'})
     await p.waitForFunction(mode=>window.audioState()[1]===mode&&window.audioState()[2]>0,phase,{timeout:35000})
@@ -52,6 +58,12 @@ try{
     if(phase==='dance')assert.ok(Math.abs(t-64*60/108)<.04)
     const snapshot=await saved()
     assert.equal(snapshot.phase,phase)
+    if(i===wins.length-1){
+      assert.equal(snapshot.defense.hyperBonus,1255)
+      assert.equal(snapshot.defense.savedStock,undefined)
+      legacyBossSave=structuredClone(snapshot)
+      delete legacyBossSave.defense.hyperBonus
+    }
     await p.click('#pause')
     await p.click('.cta')
     assert.deepEqual(await saved(),snapshot)
@@ -61,10 +73,33 @@ try{
   }
   assert.equal(await saved(),null)
   assert.match(await p.textContent('#heading'),/Tournée générale/)
+  assert.match(await p.textContent('#panel'),/La ruée à l’hyper/)
   const score=await p.evaluate(()=>JSON.parse(localStorage.getItem('rg1.best')))
-  assert.equal(score,1200+45+900+275+935+438+812+1337+721+668+777+952+757)
+  assert.equal(score,1200+45+900+275+935+438+812+1337+721+668+777+952+1255+757)
+  // Existing players may already be at Monique. Their save must survive
+  // both free-play entry points, and still resume at the boss.
+  await p.evaluate(old=>localStorage.setItem('rg1.progress',JSON.stringify(old)),legacyBossSave)
+  await p.reload()
+  await p.click('#play')
+  await p.click('.actions .link')
+  await p.click('[data-jump="2"]')
+  await p.getByRole('button',{name:'La ruée à l’hyper'}).click()
+  await p.click('.cta')
+  await p.locator('#hud.hyper').waitFor({state:'visible'})
+  await p.evaluate(()=>window.finishPhase({hyperBonus:810,savedStock:7,recovered:2,escaped:5}))
+  assert.match(await p.textContent('#panel .result'),/7\/12/)
+  assert.deepEqual(await saved(),legacyBossSave)
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('rg1.best'))),score)
+  await p.goto(server.resolvedUrls.local[0]+'#hyper')
+  await p.reload()
+  assert.equal(await p.textContent('#heading'),'La ruée à l’hyper')
+  assert.deepEqual(await saved(),legacyBossSave)
+  await p.goto(server.resolvedUrls.local[0])
+  await p.reload()
+  await p.click('#continue')
+  assert.match(await p.textContent('#heading'),/Monique des Glaces/)
   assert.deepEqual(errors,[])
-  console.log('All 11 challenges, save / reload, scoring and soundtracks passed.',score)
+  console.log('All 12 challenges, save / reload, scoring, free hypermarket and soundtracks passed.',score)
 }finally{
   await browser.close()
   await server.close()

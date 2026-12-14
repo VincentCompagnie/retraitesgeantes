@@ -100,7 +100,12 @@ function help(back=close){
       <div class="chapter"><h3>${icon('train-front')} 6. Le dernier TER</h3>
       <p>Les trains doivent rejoindre les quais de même lettre. Touchez les aiguillages avant le passage du train ou utilisez les touches 1 à 3. Vous pouvez aussi choisir un aiguillage avec les flèches et le basculer avec Espace ou ✕ / A. La troisième erreur termine la partie.</p></div>
       <div class="chapter"><h3>${icon('map')} Normandie et Haute-Savoie</h3>
-      <p>En Normandie, déjouez les énigmes du loto, servez les croisiéristes puis défiez Chantal. À Chamonix, inspectez les valises de Bernard et affrontez Monique. Les règles de chaque défi s’affichent avant le départ.</p><p>En partie libre, les six phases du circuit de Provence sont aussi disponibles sous la pluie normande et dans la neige de Chamonix.</p></div>
+      <p>En Normandie, déjouez les énigmes du loto, servez les croisiéristes puis défiez Chantal. À Chamonix, inspectez les valises de Bernard, protégez les rayons de l’Hyper 8 puis affrontez Monique. Les règles de chaque défi s’affichent avant le départ.</p><p>En partie libre, les six phases du circuit de Provence sont aussi disponibles sous la pluie normande et dans la neige de Chamonix.</p></div>
+      <div class="chapter"><h3>${icon('shopping-cart')} La ruée à l’hyper</h3>
+      <p>Gardez au moins un frigo et un pack de Cristaline pendant trois vagues. Posez les stands sur les <strong>+</strong> pour rallonger le trajet des clients. La dégustation les ralentit, les bons de réduction distraient tout un groupe et la caisse express arrête les clients chargés. Une annonce au micro immobilise la foule.</p>
+      <p>Touchez un stand pour l’améliorer. Vous pouvez le revendre entre les vagues. Tant qu’un article n’a pas franchi la caisse, vous pouvez encore le récupérer.</p>
+      <div class="desktopRules"><kbd>1</kbd> à <kbd>3</kbd> Stand <kbd>Flèches</kbd> Viser <kbd>Espace</kbd> Poser ou améliorer <kbd>Suppr</kbd> Revendre <kbd>Entrée</kbd> Vague <kbd>M</kbd> Micro <kbd>F</kbd> Vitesse</div>
+      <p class="padRules">Stick gauche ou croix · Viser   L1 / R1 · Stand   ✕ / A · Poser ou améliorer   ○ / B · Revendre   □ / X · Vague   △ / Y · Micro   R2 · Vitesse</p></div>
       <div class="chapter"><h3>${icon('gamepad-2')} Manette</h3>
       <p>Stick gauche pour diriger. ✕ / A pour distribuer ou valider, R2 pour le turbo et L2 pour freiner. En défense, utilisez la croix directionnelle pour viser, □ / X pour la vague, △ / Y pour la cloche. Dans l’arène, maintenez ✕ / A pour les avis et utilisez R2 pour esquiver. Options met en pause.</p></div>
       <p class="fine">Les répliques entendues remplissent votre grille de bingo. La collection reste sur cet appareil.</p>`,
@@ -181,6 +186,15 @@ const special={
     goal:'Au scanner, laissez passer les souvenirs. Si vous repérez des liasses de billets ou des lingots, saisissez la valise. Il faut prendre au moins 12 bonnes décisions sur 16 avant que le tapis ne les emporte.',
     action:'Démarrer le tapis',icon:'briefcase',tip:'Saisissez les billets et les lingots. Laissez passer les autres souvenirs avant la fin du compte à rebours.',
     kb:'<kbd>←</kbd> Laisser passer <kbd>→</kbd> Saisir',touch:'Touchez le bouton de gauche pour laisser passer, celui de droite pour saisir.'
+  },
+  hyper:{
+    heading:'La ruée à l’hyper',title:'Hyper 8 · Ouverture à 8 h',speaker:'walker',
+    quote:'« Si je n’achète pas ce troisième frigo, je perds la remise ! »',
+    goal:'Trois vagues, six frigos à −50 % et six packs de Cristaline. Gardez <strong>au moins un de chaque</strong> ! Posez vos stands sur les <strong>+</strong> pour intercepter les chariots avant la caisse.',
+    action:'Installer les stands',icon:'shopping-cart',tip:'Essayez la dégustation pour ralentir la foule, puis la caisse express sur le chemin du retour.',
+    kb:'<kbd>1–3</kbd> Stand <kbd>Flèches</kbd> Viser <kbd>Espace</kbd> Poser ou améliorer <kbd>Entrée</kbd> Vague <kbd>M</kbd> Micro',
+    touch:'Touchez un stand pour l’améliorer.',
+    pad:'Croix · Viser   L1 / R1 · Stand   ✕ / A · Poser ou améliorer   □ / X · Vague   △ / Y · Micro'
   }
 }
 function specialBrief(phase){
@@ -189,13 +203,15 @@ function specialBrief(phase){
   modal({kicker:city.name+'   ·   '+city.region,heading:info.heading,style:'mission place'+level,
     body:`<div class="dispatch">${portrait(info.speaker)}<div><h3>${info.title}</h3><p>${info.quote}</p></div></div>
       <p>${info.goal}</p><div class="desktopRules">${info.kb}</div><p class="mobileRules">${info.touch}</p>
-      <p class="padRules">${phase==='valises'?'Gauche · Laisser passer   Droite · Saisir':'Croix directionnelle · Choisir   ✕ / A · Valider'}</p>`,
+      <p class="padRules">${info.pad||(phase==='valises'?'Gauche · Laisser passer   Droite · Saisir':'Croix directionnelle · Choisir   ✕ / A · Valider')}</p>`,
     actions:[[info.action,()=>start(phase),info.icon]],back:soloPhase?()=>brief(level,true):menu})
 }
 function specialResult(win,result){
   const info=special[mode]
-  modal({kicker:info.heading,heading:win?'Défi réussi !':mode==='buffet'?'Service débordé !':mode==='valises'?'Bernard est passé !':'Salle verrouillée !',
-    body:'<p><strong>'+number(result[mode+'Bonus']||0)+' points</strong></p><p>'+(win?'Vous avez déjoué les plans des retraités.':info.tip)+'</p>',
+  const losses={buffet:'Service débordé !',valises:'Bernard est passé !',loto:'Salle verrouillée !',hyper:'Rayon dévalisé !'}
+  const stats=mode==='hyper'?`<div class="result"><b>${result.savedStock}/12<small>Préservés</small></b><b>${result.recovered}<small>Récupérés</small></b><b>${result.escaped}<small>Emportés</small></b></div>`:''
+  modal({kicker:info.heading,heading:win?'Défi réussi !':losses[mode],
+    body:stats+'<p><strong>'+number(result[mode+'Bonus']||0)+' points</strong></p><p>'+(win?'Vous avez déjoué les plans des retraités.':info.tip)+'</p>',
     actions:[[win?'Rejouer':'Réessayer',()=>start(mode),'rotate-ccw'],...(soloPhase?[['Choisir un défi',()=>brief(level,true),'map']]:[]),['Menu principal',menu,'home']]})
 }
 function freeBrief(n){
@@ -285,6 +301,7 @@ async function start(which,intro=false){
     if(which==='loto')factory.loto=(await import('./loto.js')).createLoto
     if(which==='buffet')factory.buffet=(await import('./buffet.js')).createBuffet
     if(which==='valises')factory.valises=(await import('./valises.js')).createValises
+    if(which==='hyper')factory.hyper=(await import('./hyper.js')).createHyper
     await stage.initialize()
     hud.className=which
     sound.level(level)
@@ -329,7 +346,8 @@ function end(win,result){
   }
   if(special[mode]){
     if(!win||soloPhase){specialResult(win,result);return}
-    town={...town,...result,short:true}
+    const bonusKey=mode+'Bonus'
+    town={...town,[bonusKey]:result[bonusKey],short:true}
     const next=s.extra[s.extra.indexOf(mode)+1]||'boss'
     checkpoint(level,next,reports,road,town)
     if(next==='boss')bossBrief()
@@ -376,7 +394,7 @@ function end(win,result){
     save('progress',null)
   }else if(!single)checkpoint(level+1,stages[level+1].extra[0],reports,null,{budget:0,calm:0,cuts:[],short:true})
   if(report.short){
-    const summary=s.extra.map(key=>'<p>'+special[key].heading+' · <strong>'+number(report[key+'Bonus']||0)+' pts</strong></p>').join('')
+    const summary=s.extra.filter(key=>report[key+'Bonus']!==undefined).map(key=>'<p>'+special[key].heading+' · <strong>'+number(report[key+'Bonus']||0)+' pts</strong></p>').join('')
     modal({kicker:final?'Trois villes traversées':s.name,heading:final?'Tournée générale !':'Cap sur Chamonix !',style:'debrief',
       body:`${rating(stars(report,level))}<div class="result"><b>${report.hits}<small>Avis au boss</small></b><b>${number(score)}<small>Points cumulés</small></b><b>${found.size}/25<small>Bingo</small></b></div>
       ${summary}<p>${bosses[level].name} · <strong>${number(report.duelBonus)} pts</strong></p><p class="fine">${final?'Record de campagne · '+number(read('best',0))+' points':'À la gare, Bernard a oublié quelques millions dans ses bagages.'}</p>`,
@@ -440,7 +458,7 @@ window.addEventListener('keydown',e=>{
   }
   if(!game){if(e.code==='Enter'&&e.target===document.body)brief(0);return}
   if(paused)return
-  if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()
+  if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)||(mode==='hyper'&&e.code==='Enter'))e.preventDefault()
   keys.add(e.code);if(!e.repeat)game.handle(e.code)
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
@@ -466,7 +484,7 @@ requestAnimationFrame(frame)
 function shortcut(){
   const target=new Map([
     ['descente',[0,'downhill']],['bal',[0,'dance']],['ter',[0,'terminal']],
-    ['loto',[1,'loto']],['buffet',[1,'buffet']],['valises',[2,'valises']]
+    ['loto',[1,'loto']],['buffet',[1,'buffet']],['valises',[2,'valises']],['hyper',[2,'hyper']]
   ]).get(location.hash.slice(1))
   if(!target||game)return
   level=target[0];single=soloPhase=true;duelOnly=false

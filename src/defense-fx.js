@@ -87,7 +87,7 @@ export function createDefenseFX(scene, settings = {}) {
   function shot(t,m,bonus){
     if(settings.motion===false)return
     const from=t.root.position.clone()
-    from.y=(t.id==='radio'?3.1:2.85)*t.root.scale.y
+    from.y=t.height??(t.id==='radio'?3.1:2.85)*t.root.scale.y
     const end=m.actor.root.position.clone()
     end.y=1.15
     const tint=bonus?0xffdb43:t.color

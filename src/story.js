@@ -2,7 +2,7 @@ import {lines} from './bingo.js'
 export const stages = [
   {name:'Saint-Rémy-de-Provence',region:'Provence',count:12,speed:6.8,spacing:16, waves:2,extra:[]},
   {name:'Pont-l’Évêque',region:'Normandie',count:15,speed:7.6,spacing:15, waves:3,extra:['loto','buffet']},
-  {name:'Chamonix',region:'Haute-Savoie',count:18,speed:8.5,spacing:14, waves:3,extra:['valises']}
+  {name:'Chamonix',region:'Haute-Savoie',count:18,speed:8.5,spacing:14, waves:3,extra:['valises','hyper']}
 ]
 export const cuts=[
   ['Protection des victimes','Bernard et Chantal passent chacun de 4 000 à 4 100 € par mois. Le foyer pour femmes victimes de violences ferme son accueil de nuit.'],
