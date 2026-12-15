@@ -37,6 +37,8 @@ Le dossier de publication doit être dédié au jeu. Les ressources et les modul
 
 ## Jouer
 
+Depuis l’accueil, **Choisir une épreuve** permet de lancer directement l’un des douze défis de la campagne, dont les trois boss. Le bouton de pause permet de revenir à la grille. La défense de la mairie seule commence avec 22 crédits, comme après une tournée parfaite. Les parties libres ne modifient pas la sauvegarde de campagne.
+
 **Jouer** démarre une campagne. Dans le briefing, **Choisir une étape** ouvre la partie libre sans effacer la campagne. **Continuer** reprend au début de la dernière épreuve atteinte. Les défis isolés de la partie libre conservent la sauvegarde. Commencer une nouvelle tournée de campagne en Provence remplace la sauvegarde. Les réglages, les records et le bingo restent sur le navigateur utilisé.
 
 | Action | Clavier et souris | Manette standard | Tactile |
@@ -96,8 +98,11 @@ Placer un stand sur un **+** oblige les clients à le contourner. La dégustatio
 | Ouvrir les portes ou lancer la vague | Entrée | □ ou X |
 | Faire une annonce au micro | M | △ ou Y |
 | Changer la vitesse | F | R2 ou RT |
+| Caméra rapprochée | C | L2 ou LT |
 
-Pour lancer [la ruée à l’hyper](https://retraitesgeantes.vinceflibustier.chatgpt.site/#hyper) seule, choisir **Jouer → Choisir une étape → Chamonix → La ruée à l’hyper** ou ajouter `#hyper` à l’adresse du jeu. La partie libre conserve la progression de la campagne.
+**Caméra** montre la file derrière les portes vitrées avant le départ et suit les clients dans le magasin pendant la vague. Toucher la scène ou appuyer de nouveau sur C pour retrouver la vue tactique. Désactiver les animations dans les réglages pour éviter le passage automatique à la caméra rapprochée à l’ouverture.
+
+Pour lancer [la ruée à l’hyper](https://retraitesgeantes.vinceflibustier.chatgpt.site/#hyper) seule, choisir **Choisir une épreuve → La ruée à l’hyper** ou ajouter `#hyper` à l’adresse du jeu. La partie libre conserve la progression de la campagne.
 
 ### Le bingo boomer
 

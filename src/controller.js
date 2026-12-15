@@ -31,7 +31,7 @@ function navigate(buttons,dx,dy){
   near?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 const axis=v=>Math.abs(v)>.18?Math.sign(v)*(Math.abs(v)-.18)/.82:0
-const hyperButtons=['Space','Delete','Enter','KeyM','BracketLeft','BracketRight',null,'KeyF']
+const hyperButtons=['Space','Delete','Enter','KeyM','BracketLeft','BracketRight','KeyC','KeyF']
 export function controller(settings,keys){
   let analogEdge=0,device,previous=[],repeat=0,direction='',lastButton=null
   const pad={active:false,x:0,y:0}

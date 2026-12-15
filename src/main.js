@@ -1,6 +1,8 @@
 import './style.css'
 import './game.css'
 import './interface.css'
+import './epreuves.css'
+import {challenges,challengeGrid,moveInGrid} from './epreuves.js'
 import {controller} from './controller.js'
 import {photoMode} from './photo.js'
 import {settings,writeBadge,checkpoint,saved,stars,record,points,weatherNames,weatherIcons,number,chapterList,rating,preferences} from './profile.js'
@@ -14,7 +16,7 @@ const $=sel=>document.querySelector(sel)
 const hud=$('#hud'),home=$('#home'),veil=$('#veil'),panel=$('#panel'),pauseBtn=$('#pause')
 const sound=new AudioGame(),keys=new Set()
 let game,mode='',level=0,paused=false,closeAction=null,last=0,voiceTime=0,muted=!!read('mute',false)
-let delivered=0,reports=[],loaded=null
+let delivered=0,reports=[],loaded=null,selection=-1
 const control=controller(settings,keys)
 let photo=null,single=false,road={},town=null,duelOnly=false,soloPhase=false
 document.documentElement.classList.toggle('still',!settings.motion)
@@ -74,6 +76,7 @@ function modal({kicker='',heading,body='',actions=[],back=null,style=''}){
 function close(){closeAction=null;veil.hidden=true;panel.innerHTML=''}
 veil.onclick=e=>{if(e.target===veil)closeAction?.()}
 function menu(){
+  selection=-1
   close();keys.clear();game?.dispose();game=null;mode='';paused=false
   sound.pause(false);sound.music('menu');hud.innerHTML=''
   hud.hidden=pauseBtn.hidden=true;home.hidden=false
@@ -104,8 +107,8 @@ function help(back=close){
       <div class="chapter"><h3>${icon('shopping-cart')} La ruée à l’hyper</h3>
       <p>Gardez au moins un frigo et un pack de Cristaline pendant trois vagues. Posez les stands sur les <strong>+</strong> pour rallonger le trajet des clients. La dégustation les ralentit, les bons de réduction distraient tout un groupe et la caisse express arrête les clients chargés. Une annonce au micro immobilise la foule.</p>
       <p>Touchez un stand pour l’améliorer. Vous pouvez le revendre entre les vagues. Tant qu’un article n’a pas franchi la caisse, vous pouvez encore le récupérer.</p>
-      <div class="desktopRules"><kbd>1</kbd> à <kbd>3</kbd> Stand <kbd>Flèches</kbd> Viser <kbd>Espace</kbd> Poser ou améliorer <kbd>Suppr</kbd> Revendre <kbd>Entrée</kbd> Vague <kbd>M</kbd> Micro <kbd>F</kbd> Vitesse</div>
-      <p class="padRules">Stick gauche ou croix · Viser   L1 / R1 · Stand   ✕ / A · Poser ou améliorer   ○ / B · Revendre   □ / X · Vague   △ / Y · Micro   R2 · Vitesse</p></div>
+      <div class="desktopRules"><kbd>1</kbd> à <kbd>3</kbd> Stand <kbd>Flèches</kbd> Viser <kbd>Espace</kbd> Poser ou améliorer <kbd>Suppr</kbd> Revendre <kbd>Entrée</kbd> Vague <kbd>M</kbd> Micro <kbd>F</kbd> Vitesse <kbd>C</kbd> Caméra rapprochée</div>
+      <p class="padRules">Stick gauche ou croix · Viser   L1 / R1 · Stand   ✕ / A · Poser ou améliorer   ○ / B · Revendre   □ / X · Vague   △ / Y · Micro   L2 · Caméra   R2 · Vitesse</p></div>
       <div class="chapter"><h3>${icon('gamepad-2')} Manette</h3>
       <p>Stick gauche pour diriger. ✕ / A pour distribuer ou valider, R2 pour le turbo et L2 pour freiner. En défense, utilisez la croix directionnelle pour viser, □ / X pour la vague, △ / Y pour la cloche. Dans l’arène, maintenez ✕ / A pour les avis et utilisez R2 pour esquiver. Options met en pause.</p></div>
       <p class="fine">Les répliques entendues remplissent votre grille de bingo. La collection reste sur cet appareil.</p>`,
@@ -162,7 +165,7 @@ function directResult(win,result){
     <div class="result"><b>${label[0]}<small>${label[1]}</small></b><b>${label[2]}<small>${label[3]}</small></b>
     <b>${number(result.chaseBonus??result.danceBonus??result.railBonus??0)}<small>Points</small></b></div>
     ${!win?'<p>'+advice[mode]+'</p>':''}`,
-    actions:[[win?'Rejouer':'Réessayer',()=>start(mode),'rotate-ccw'],...(soloPhase?[['Choisir un défi',()=>brief(level,true),'map']]:[]),['Menu principal',menu,'home']]})
+    actions:challengeActions(win)})
 }
 
 const special={
@@ -197,6 +200,49 @@ const special={
     pad:'Croix · Viser   L1 / R1 · Stand   ✕ / A · Poser ou améliorer   □ / X · Vague   △ / Y · Micro'
   }
 }
+const challengeList=challenges(phaseName,special)
+function selectChallenge(){
+  const focus=Math.max(0,selection)
+  menu()
+  modal({kicker:'Partie libre   ·   12 épreuves',heading:'Choisir une épreuve',style:'challenges',
+    body:challengeGrid(challengeList),back:()=>{close();$('#challenges').focus()}})
+  const cards=panel.querySelectorAll('.challengeCard')
+  const tip=panel.querySelector('.challengeTip')
+  const grid=panel.querySelector('.challengeGrid')
+  function showTip(e){
+    tip.textContent=e.target.closest('.challengeCard')?.getAttribute('aria-description')||''
+  }
+  grid.addEventListener('mouseover',showTip)
+  grid.addEventListener('focusin',showTip)
+  grid.addEventListener('mouseleave',()=>{tip.textContent=''})
+  grid.addEventListener('focusout',()=>{tip.textContent=''})
+  cards.forEach((card,i)=>card.onclick=()=>{
+    const item=challengeList[i]
+    selection=i
+    single=soloPhase=true
+    duelOnly=item.phase==='boss'
+    level=item.level
+    delivered=item.phase==='defense'?stages[level].count:0
+    reports=[];road={};town=null
+    start(item.phase,item.phase==='ride')
+  })
+  cards[focus].focus({preventScroll:true})
+  cards[focus].scrollIntoView({block:'nearest'})
+}
+function challengeActions(win){
+  const back=selection>=0?[['Choisir une épreuve',selectChallenge,'gamepad-2']]:
+    soloPhase?[['Choisir un défi',()=>brief(level,true),'map']]:[]
+  return [[win?'Rejouer':'Réessayer',()=>start(mode),'rotate-ccw'],...back,['Menu principal',menu,'home']]
+}
+function arcadeResult(win,r){
+  const [success,failure,stats]=mode==='ride'?
+    ['Tournée terminée !','Vélo hors service !',[[r.delivered+'/'+stages[level].count,'Avis'],[r.perfect,'Parfaits'],[number(100*r.delivered+r.bonus),'Points']]]:
+    mode==='defense'?['Mairie sauvée !','La mairie a cédé !',[[r.budget+' %','Budget'],[r.calm,'Calmés'],[r.cuts.length,'Coupes']]]:
+    ['Géant calmé !','Vélo hors service !',[[r.hits,'Avis'],[r.dodges,'Esquives'],[number(r.duelBonus||0),'Points']]]
+  modal({kicker:challengeList[selection].name,heading:win?success:failure,
+    body:'<div class="result">'+stats.map(([value,label])=>'<b>'+value+'<small>'+label+'</small></b>').join('')+'</div>',
+    actions:challengeActions(win)})
+}
 function specialBrief(phase){
   const info=special[phase]
   const city=stages[level]
@@ -212,7 +258,7 @@ function specialResult(win,result){
   const stats=mode==='hyper'?`<div class="result"><b>${result.savedStock}/12<small>Préservés</small></b><b>${result.recovered}<small>Récupérés</small></b><b>${result.escaped}<small>Emportés</small></b></div>`:''
   modal({kicker:info.heading,heading:win?'Défi réussi !':losses[mode],
     body:stats+'<p><strong>'+number(result[mode+'Bonus']||0)+' points</strong></p><p>'+(win?'Vous avez déjoué les plans des retraités.':info.tip)+'</p>',
-    actions:[[win?'Rejouer':'Réessayer',()=>start(mode),'rotate-ccw'],...(soloPhase?[['Choisir un défi',()=>brief(level,true),'map']]:[]),['Menu principal',menu,'home']]})
+    actions:challengeActions(win)})
 }
 function freeBrief(n){
   const city=stages[n]
@@ -324,6 +370,7 @@ function end(win,result){
   sound.music('off');sound.play(win?'win':'lose')
   control.rumble(win?110:260,win?.4:.9)
   const s=stages[level]
+  if(selection>=0&&!special[mode]&&!later.includes(mode))return arcadeResult(win,result)
   if(mode==='ride'){
     delivered=result.delivered
     road=result
@@ -427,12 +474,13 @@ function pause(){
   if(!game||pauseBtn.hidden)return
   paused=true;keys.clear();game.suspendMeter();sound.pause(true)
   modal({kicker:stages[level].name,heading:'Pause',back:resume,actions:[
-    ['Reprendre',resume,'play'],['Comment jouer',()=>help(pause),'gamepad-2'],['Le bingo boomer',()=>bingo(pause),'grid-3x3'],...(mode==='ride'?[['Mode photo',takePhoto,'camera']]:[]),['Réglages',()=>preferences(modal,pause,sound,true),'settings'],['Recommencer la phase',()=>start(mode),'rotate-ccw'],['Menu principal',menu,'home']
+    ['Reprendre',resume,'play'],['Comment jouer',()=>help(pause),'gamepad-2'],['Le bingo boomer',()=>bingo(pause),'grid-3x3'],...(mode==='ride'?[['Mode photo',takePhoto,'camera']]:[]),['Réglages',()=>preferences(modal,pause,sound,true),'settings'],['Recommencer la phase',()=>start(mode),'rotate-ccw'],...(selection>=0?[['Choisir une épreuve',selectChallenge,'gamepad-2']]:[]),['Menu principal',menu,'home']
   ]})
 }
 $('#continue').onclick=continueRun
 $('#settings').onclick=()=>{sound.music('menu');preferences(modal,close,sound,false)}
 $('#play').onclick=()=>brief(0)
+$('#challenges').onclick=selectChallenge
 $('#guide').onclick=()=>help()
 $('#facts').onclick=()=>facts()
 $('#bingo').onclick=()=>bingo()
@@ -444,6 +492,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(!veil.hidden){
+    if(panel.classList.contains('challenges')&&e.code.startsWith('Arrow'))moveInGrid(e,panel)
     if(e.code==='Enter'&&e.target===panel&&!e.repeat)panel.querySelector('.cta')?.click()
     if(e.code==='Tab'){
       const els=[...panel.querySelectorAll('button,a,input')],i=els.indexOf(document.activeElement)

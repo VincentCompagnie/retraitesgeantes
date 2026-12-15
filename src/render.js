@@ -104,7 +104,7 @@ export function createStage(defense=false,level=0,settings={}){
       air.update(dt,d,detail>=2)
     },
     suspendMeter(){stamp=frameCount=0},
-    render(frozen=false){
+    render(frozen=false,view=camera){
       if(settings.quality!==previousQuality)quality()
       const now=performance.now()
       if(frozen)stamp=frameCount=0
@@ -117,8 +117,8 @@ export function createStage(defense=false,level=0,settings={}){
         }
         stamp=now;frameCount=0
       }
-      if(post)post.render(scene,camera,time,turbo)
-      else renderer.render(scene,camera)
+      if(post)post.render(scene,view,time,turbo)
+      else renderer.render(scene,view)
     },
     project(x,y,z){
       point.set(x,y,z).project(camera)

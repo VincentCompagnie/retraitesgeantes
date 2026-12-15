@@ -3,7 +3,7 @@
   "version": "4.0.0",
   "description": "",
   "scripts": {
-    "test": "node tests/game.mjs && node tests/controls.mjs && node tests/features.mjs && node tests/boss.mjs && node tests/voices.mjs && node tests/downhill.mjs && node tests/dance.mjs && node tests/terminal.mjs && node tests/loto.mjs && node tests/buffet.mjs && node tests/valises.mjs && node tests/hyper.mjs && node tests/campaign.mjs",
+    "test": "node tests/game.mjs && node tests/controls.mjs && node tests/features.mjs && node tests/boss.mjs && node tests/voices.mjs && node tests/downhill.mjs && node tests/dance.mjs && node tests/terminal.mjs && node tests/loto.mjs && node tests/buffet.mjs && node tests/valises.mjs && node tests/hyper.mjs && node tests/epreuves.mjs && node tests/campaign.mjs",
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview"

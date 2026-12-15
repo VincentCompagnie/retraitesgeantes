@@ -5,6 +5,8 @@ import {createHyperStore} from './hyper-store.js'
 import {createStand,createLoot} from './hyper-props.js'
 import {cell,col,row,entries,queueFor,trace,sites,offers,waves,HyperRush,PITCH,STOCK,intercomDelay,upgradeCost} from './hyper-rules.js'
 import {icon,refreshIcons} from './icons.js'
+import {hyperFX} from './hyper-fx.js'
+import {shopCamera} from './hyper-camera.js'
 import './hyper.css'
 
 const shelfNames=['Frigos','Cristaline']
@@ -23,12 +25,16 @@ export function createHyper(api){
   const stage=createStage(true,0,settings),{scene,camera,project}=stage
   // Fluorescent fill and a warmer key from the shop windows.
   for(const light of scene.children){
-    if(light.isHemisphereLight){light.color.setHex(0xf1fbff);light.groundColor.setHex(0xd2d8e8);light.intensity=1.87}
-    if(light.isDirectionalLight&&light.intensity>1){light.position.set(-11,34,13);light.color.setHex(0xfff6e1);light.intensity=2.21}
+    if(light.isHemisphereLight){light.color.setHex(0xe4f6ff);light.groundColor.setHex(0xa6b8da);light.intensity=1.50}
+    if(light.isDirectionalLight&&light.intensity>1){light.color.setHex(0xffefd7);light.position.set(-16,31,16);light.intensity=2.42}
     if(light.material?.uniforms?.uTravel)light.visible=false
   }
-  scene.background=new T.Color(0x162835)
+  scene.background=new T.Color(0x7dacc8)
+  const rim=new T.DirectionalLight(0xc8eeff,1.08)
+  rim.position.set(1,1.2,-1.7)
+  scene.add(rim)
   const store=createHyperStore(scene)
+  const markings=hyperFX(scene,settings)
   const fx=createDefenseFX(scene,settings)
   const model=new HyperRush(event)
   const builds=new Map(), people=new Map(), cells=new Map(), pops=[]
@@ -38,9 +44,12 @@ export function createHyper(api){
   const setText=(el,str)=>{if(el.textContent!==String(str))el.textContent=str}
   hud.innerHTML=`
     <div class="hyperShade"></div>
+    <button class="hyperLive" aria-label="Retour à la vue tactique" hidden>
+      <span>Hyper 8</span><b></b><small>Vue tactique ${icon('grid-3x3')}</small>
+    </button>
     <div class="hyperLedger">
       <div class="hyperCoin">${icon('coins')}<b></b><small>Crédits</small></div>
-      ${shelfNames.map((name,i)=>`<div class="hyperStock" data-stock="${i}">${icon(i?'droplets':'refrigerator')}<div><small>${name}</small><b></b><span></span></div></div>`).join('')}
+      ${shelfNames.map((name,i)=>`<div class="hyperStock" data-stock="${i}"><img class="hyperModel" alt="" src="./hyper/${i?'water':'fridge'}.webp"><div><small>${name}</small><b></b><span></span></div></div>`).join('')}
     </div>
     <div class="hyperWave"><strong></strong><span></span><i></i></div>
     <svg class="hyperMap" width="100%" height="100%" aria-hidden="true"></svg>
@@ -50,17 +59,23 @@ export function createHyper(api){
       <div class="hyperFeedback"><div class="hyperInfo" role="status"></div><div id="dialogue" hidden></div></div>
       <div class="hyperTools">
         ${offers.map((offer,n)=>`<button class="hyperOffer" data-kind="${n}" style="--accent:#${offer.color.toString(16)}" title="${hints[n]}" aria-label="${offer.name}, ${money(offer.price)}. ${hints[n]}">
-          <span class="hyperSymbol">${icon(offer.icon)}</span>
+          <span class="hyperSymbol"><img class="hyperModel" src="./hyper/${offer.id}.webp" alt=""></span>
           <span class="hyperDesc"><b>${offer.name}</b><small>${offer.desc}</small></span>
           <span class="hyperCost">${offer.price}${icon('coins')}</span>
         </button>`).join('')}
         <button class="hyperSell" title="Revendre entre les vagues" aria-label="Revendre un stand">${icon('hand-coins')}<small>Revendre</small></button>
+        <button class="hyperCam">${icon('camera')}<small>Caméra</small></button>
         <button class="hyperSpeed" title="Vitesse de la partie" aria-label="Vitesse de la partie">${icon('fast-forward')}<small>×1</small></button>
         <button class="hyperGo">${icon('play')}<span>Ouvrir à 8 h</span></button>
         <button class="hyperMic" aria-label="Annonce micro pour immobiliser la foule" title="L’annonce immobilise les clients pendant 2,8 secondes" hidden>${icon('megaphone')}<span>Annonce micro</span></button>
       </div>
     </div>`
   refreshIcons()
+  const shots=shopCamera(hud,model,people,settings,close=>{
+    if(close)releaseAim()
+    infoTime=0
+    defaultHint(close)
+  })
   const info=$('.hyperInfo'),dialogue=$('#dialogue'),bar=$('.hyperActors'),aisles=$('.hyperMap')
   const go=$('.hyperGo'),mic=$('.hyperMic'),sell=$('.hyperSell'),boost=$('.hyperSpeed')
   const choices=[...hud.querySelectorAll('.hyperOffer')],stocks=[...hud.querySelectorAll('.hyperStock')]
@@ -72,9 +87,9 @@ export function createHyper(api){
     info.textContent=line
     if(warn)dialogue.hidden=true
   }
-  function defaultHint(){
+  function defaultHint(close=shots.active){
     if(infoTime>0)return
-    const hint=selling?'Touchez un stand pour récupérer tous ses crédits.':model.active?
+    const hint=close?'Touchez la scène pour revenir à la vue tactique.':selling?'Touchez un stand pour récupérer tous ses crédits.':model.active?
       'Interceptez les chariots avant la caisse !':!model.stands.size?
       'Choisissez un stand et touchez un + pour le placer.':'Touchez un stand pour l’améliorer. Gardez un article de chaque.'
     setMessage(hint,0)
@@ -166,6 +181,7 @@ export function createHyper(api){
     buttons();setSlot(id);preview(aim)
   }
   function choose(n){
+    shots.exit()
     mode=(n+offers.length)%offers.length
     selling=false
     buttons();preview(aim);setMessage(hints[mode])
@@ -185,11 +201,13 @@ export function createHyper(api){
   mic.onclick=()=>{mic.blur();model.announce()}
   boost.onclick=()=>{boost.blur();speed=3-speed;buttons()}
   sell.onclick=()=>{
-    sell.blur();selling=!selling
+    shots.exit();sell.blur();selling=!selling
     infoTime=0;preview(aim);buttons();defaultHint()
   }
   function handle(code){
     if(model.finished)return
+    if(code==='KeyC'){shots.toggle();return}
+    if(shots.active&&(code.startsWith('Arrow')||['Space','Delete','Backspace'].includes(code)))shots.exit()
     if(code==='Enter'||code==='NumpadEnter')model.launch()
     if(code==='KeyM')model.announce()
     if(code==='KeyF')boost.click()
@@ -233,7 +251,7 @@ export function createHyper(api){
     queues.forEach((q,door)=>{
       for(const [i,kind] of queueFor(model.wave,door).slice(0,4).entries()){
         const a=enemy(kind,i+3*door)
-        a.root.scale.setScalar(.91)
+        a.root.scale.setScalar(kind==='scooter'?1:1.13)
         a.root.position.set(-17.48-Math.floor(i/2)*1.47,.026,(door?4.6:-4.6)+(i%2?.72:-.72))
         a.root.rotation.y=Math.PI/2+(i%2?.14:-.14)
         scene.add(a.root)
@@ -253,7 +271,7 @@ export function createHyper(api){
   }
   function spawn(m){
     const actor=queues[m.target].shift()||enemy(m.kind,m.slot)
-    actor.root.scale.setScalar(m.kind==='scooter'?.91:1.04)
+    actor.root.scale.setScalar(m.kind==='scooter'?1.09:m.kind==='foot'?1.30:1.23)
     const label=document.createElement('div')
     label.className='hyperMeter';label.innerHTML='<i></i>'
     bar.appendChild(label)
@@ -283,13 +301,15 @@ export function createHyper(api){
     if(e.loot){
       const cart=e.loot.root
       cart.position.copy(root.position)
-      const reach=m.kind==='foot'?.93:1.3
+      const reach=m.kind==='foot'?1.04:1.47
       cart.position.x+=Math.sin(e.angle)*reach;cart.position.z+=Math.cos(e.angle)*reach
       cart.rotation.y=e.angle
     }
-    const [x,y]=project(root.position.x,2.1,root.position.z)
+    const [x,y]=project(root.position.x,m.kind==='scooter'?2.16:2.55,root.position.z)
     e.label.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)'
-    e.fill.style.transform='scaleX('+Math.max(0,m.hp/m.max)+')'
+    const ratio=Math.max(0,m.hp/m.max)
+    e.fill.style.transform='scaleX('+ratio+')'
+    e.label.classList.toggle('full',ratio===1&&!m.carry)
     e.label.classList.toggle('dazed',m.slow>0||model.freeze>0)
   }
   function despawn(e){
@@ -321,11 +341,11 @@ export function createHyper(api){
     if(name==='launch'){
       selling=false;microLabel='';releaseAim()
       sound.play('wave');api.rumble?.(105,.26)
+      buttons();micro();shots.launch()
       setMessage(['8 h pile ! Les portes s’ouvrent.','Un car entier devant chaque porte !','Dernière démarque !'][item],1.3)
-      buttons();micro()
     }
     if(name==='break'){
-      dialogue.hidden=true;speed=1;fillQueues()
+      shots.exit();dialogue.hidden=true;speed=1;fillQueues()
       setMessage('Vague repoussée ! +4 crédits pour équiper les allées.',3)
       sound.play('win');buttons();releaseAim()
     }
@@ -349,11 +369,15 @@ export function createHyper(api){
     if(name==='take'){
       const e=people.get(item)
       e.loot=createLoot(item.target)
+      e.loot.root.scale.setScalar(1.14)
       scene.add(e.loot.root)
       e.label.classList.add('carrying')
+      e.label.style.setProperty('--loot','url("./hyper/'+(item.target?'water':'fridge')+'.webp")')
       e.label.dataset.loot=item.target?'EAU':'−50 %'
       e.label.style.setProperty('--type',colors[item.target])
-      float(e.actor.root,goods[item.target]+' !','theft')
+      const stockEl=stocks[item.target]
+      stockEl.getAnimations().forEach(a=>a.cancel())
+      if(settings.motion)stockEl.animate([{transform:'scale(1)'},{transform:'scale(1.09)',filter:'brightness(1.65)'},{transform:'scale(1)'}],{duration:420})
       fx.ripple(e.actor.root.position,0xfe6622)
       sound.play('cut');stock()
     }
@@ -373,21 +397,21 @@ export function createHyper(api){
       stock()
     }
     if(name==='end'){
-      endDelay=.8;dialogue.hidden=true
+      shots.exit();endDelay=.8;dialogue.hidden=true
       setMessage(item.win?'Inventaire terminé !':'Rupture de stock !',1,!item.win)
     }
   }
   function resize(){
     stage.resize()
     portrait=innerWidth<innerHeight*.94
-    store.resize(portrait)
+    store.resize(portrait);shots.resize()
     const top=waveTitle.parentNode.getBoundingClientRect().bottom+5
     const footer=innerHeight-$('.hyperConsole').getBoundingClientRect().top+2
     const scale=Math.max((portrait?17.1:38.2)/(innerWidth-6),(portrait?33.6:16.55)/Math.max(100,innerHeight-top-footer))
     const w=innerWidth*scale,h=innerHeight*scale
     const offset=(top-footer)*.5*scale+(portrait?.16:1.01),center=portrait?0:-1.04
     Object.assign(camera,{left:center-w/2,right:center+w/2,top:h/2+offset,bottom:-h/2+offset})
-    camera.position.set(portrait?-22:0,32.62,portrait?0:22)
+    camera.position.set(portrait?-22:0,portrait?32.62:28.6,portrait?0:22)
     camera.lookAt(0,0,0)
     camera.updateProjectionMatrix();camera.updateMatrixWorld()
     hud.style.setProperty('--hyperUnit',PITCH/scale+'px')
@@ -432,15 +456,19 @@ export function createHyper(api){
     }
     open=T.MathUtils.damp(open,model.active?1:0,10,delta)
     store.update(delta,open,model.stock)
-    fx.update(delta)
+    shots.update(dt);fx.update(delta)
+    markings.update(people,elapsed,model.freeze>0)
     progress();micro()
   }
   fillQueues();buttons();defaultHint();resize()
+  setMessage('Gardez un frigo et un pack ! Placez vos stands sur les +.',5)
   store.update(0,0,model.stock)
-  return {...stage,handle,resize,update,dispose(){
-    disposed=true
-    for(const e of people.values())despawn(e)
-    for(const p of builds.values())p.dispose()
-    fx.dispose();store.dispose();stage.dispose()
-  }}
+  return {...stage,handle,resize,update,
+    render(frozen){stage.render(frozen,shots.view)},
+    dispose(){
+      disposed=true
+      for(const e of people.values())despawn(e)
+      for(const p of builds.values())p.dispose()
+      markings.dispose();fx.dispose();store.dispose();stage.dispose()
+    }}
 }
