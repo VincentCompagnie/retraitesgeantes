@@ -14,7 +14,7 @@ Le circuit complet de six épreuves reste disponible dans chaque ville en partie
 
 ## Mon colis de Noël
 
-[Jouer au DLC autonome](https://retraitesgeantes.vinceflibustier.chatgpt.site/mon-colis-de-noel/)
+[Jouer au DLC autonome](https://retraitesgeantes.vinceflibustier.chatgpt.site/mon-colis-de-noel/) · [Voir la bande-annonce de Noël](https://retraitesgeantes.vinceflibustier.chatgpt.site/mon-colis-de-noel/bande-annonce.html) · [Affiche officielle](mon-colis-de-noel/public/affiche-officielle.png)
 
 À Noël, la mairie offre à Monique 150 g de foie gras. Elle trouve la portion un peu juste. Après la cinématique de 30 secondes, dirigez Monique avec les flèches, Q et D ou en glissant le doigt. Espace ou le bouton « Aspirer » attirent les provisions. Le foie gras rapporte trois bouchées. À 90 bouchées, la France passe au dessert. Le chronomètre et la meilleure série départagent les parties.
 

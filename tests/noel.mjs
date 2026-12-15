@@ -48,12 +48,13 @@ try{
   for(const [width,height] of [[320,568],[390,844],[720,360],[1024,768],[1280,720]]){
     await p.setViewportSize({width,height})
     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
-    assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#accueil button, #tools button:not([hidden])')].filter(el=>{
+    assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#accueil button, #tools button:not([hidden]), #ba')].filter(el=>{
       const r=el.getBoundingClientRect()
       return r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
     }).map(el=>el.id)),[],width+'×'+height)
     if(width===390)await cap('accueil-mobile')
   }
+  assert.equal(await p.getAttribute('#ba','href'),'./bande-annonce.html')
   await p.click('#radio')
   assert.match(await p.textContent('.radioText'),/retraités/)
   await p.click('#next')
