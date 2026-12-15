@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#180b16">
+<title>Mon colis de Noël · Retraites Géantes</title>
+<meta name="description" content="Un colis municipal, 150 g de foie gras et une France entière à engloutir. Un conte de Noël satirique en 3D de Vincent Flibustier.">
+<link rel="icon" href="./etoile.svg">
+</head>
+<body data-mode="loading">
+<canvas id="jeu" aria-label="Mon colis de Noël, jeu en trois dimensions"></canvas>
+<div id="glass"></div>
+<section id="load"><div class="snowmark">✦</div><h2>Mon colis de Noël</h2><p>On emballe les derniers biscuits…</p><div class="loadline"></div></section>
+<main id="accueil" hidden>
+  <div class="brand"><span>★</span> Retraites Géantes <span>★</span></div>
+  <h1 aria-label="Mon colis de Noël"><span class="ivory" data-text="MON COLIS">MON COLIS</span><em>DE</em><span class="glaze" data-text="NOËL">NOËL</span>
+    <svg class="holly" viewBox="0 0 174 124" aria-hidden="true"><use href="#baies"/></svg>
+  </h1>
+  <div class="launch">
+    <button class="candy" id="start"><i data-lucide="gift"></i> Ouvrir mon colis</button>
+    <button class="outline" id="direct"><i data-lucide="play"></i> Jouer directement</button>
+    <div class="links"><button id="how">Comment jouer</button><b>✦</b><button id="radio"><i data-lucide="radio"></i> Radio Noël</button></div>
+  </div>
+</main>
+<footer id="signature" hidden>Un jeu satirique de <strong>Vincent Flibustier</strong></footer>
+<div id="tools" hidden>
+  <button class="circle" id="audio" aria-label="Couper le son"></button>
+  <button class="circle" id="full" aria-label="Plein écran"><i data-lucide="maximize"></i></button>
+  <button class="circle" id="pause" aria-label="Pause"><i data-lucide="pause"></i></button>
+</div>
+<button id="skip" hidden>Passer <i data-lucide="skip-forward"></i></button>
+<section id="partie" hidden>
+  <div id="stat">
+    <div id="meter"><div><strong id="score">0</strong><small> / 90</small></div><div class="grow"><b id="stage">Les bonbons</b><div class="gauge"><i></i></div></div></div>
+    <div class="chrono"><i data-lucide="timer"></i> <span id="timer">0:00</span><span id="serie"></span></div>
+  </div>
+  <div id="ticker" hidden><div class="logoBFM">BFM<b>TV</b></div><div class="flashCopy"><b>En direct · Parodie</b><strong></strong></div></div>
+  <div id="particles"></div><div id="level" hidden><small></small><b></b></div>
+  <div id="helper"></div>
+  <div id="controls">
+    <div class="arrows"><button id="left" class="arrow" aria-label="À gauche"><i data-lucide="chevron-left"></i></button>
+    <button id="right" class="arrow" aria-label="À droite"><i data-lucide="chevron-right"></i></button></div>
+    <button id="vacuum"><i data-lucide="wind"></i><span>Aspirer</span></button>
+  </div>
+</section>
+<div id="voice" hidden><b></b><span></span></div>
+<div id="win" hidden></div>
+<div id="veil" hidden><article id="panel" role="dialog" aria-modal="true" tabindex="-1"></article></div>
+<div id="wipe"></div>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<linearGradient id="pine"><stop stop-color="#118e5b"/><stop offset="1" stop-color="#013c37"/></linearGradient>
+<radialGradient id="ruby" cx=".28" cy=".2" r=".75"><stop stop-color="#ffb38b"/><stop offset=".35" stop-color="#ff4840"/><stop offset="1" stop-color="#a20d24"/></radialGradient>
+<g id="baies">
+<path fill="url(#pine)" stroke="#ffcd75" stroke-width="2.5" d="M75 76Q30 84 19 52Q34 50 30 25Q50 34 57 16Q83 35 75 76M81 76Q67 27 110 7Q109 38 151 25Q119 56 142 76Q114 92 81 76"/>
+<path fill="none" stroke="#8ac876" stroke-width="3" d="M71 75 41 38M107 53l-23 27"/>
+<g fill="url(#ruby)" stroke="#78151c" stroke-width="2"><circle cx="87" cy="69" r="20"/><circle cx="57" cy="79" r="19"/><circle cx="86" cy="100" r="18"/></g></g>
+</defs></svg>
+<script type="module" src="./noel.js"></script>
+</body></html>

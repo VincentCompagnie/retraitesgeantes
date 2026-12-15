@@ -3,10 +3,13 @@
   "version": "4.0.0",
   "description": "",
   "scripts": {
-    "test": "node tests/game.mjs && node tests/controls.mjs && node tests/features.mjs && node tests/boss.mjs && node tests/voices.mjs && node tests/downhill.mjs && node tests/dance.mjs && node tests/terminal.mjs && node tests/loto.mjs && node tests/buffet.mjs && node tests/valises.mjs && node tests/hyper.mjs && node tests/epreuves.mjs && node tests/campaign.mjs",
+    "test": "node tests/game.mjs && node tests/controls.mjs && node tests/features.mjs && node tests/boss.mjs && node tests/voices.mjs && node tests/downhill.mjs && node tests/dance.mjs && node tests/terminal.mjs && node tests/loto.mjs && node tests/buffet.mjs && node tests/valises.mjs && node tests/hyper.mjs && node tests/epreuves.mjs && node tests/campaign.mjs && npm run test:noel",
     "dev": "vite",
-    "build": "vite build --base=./",
-    "preview": "vite preview"
+    "build": "vite build --base=./ && npm run build:noel",
+    "preview": "vite preview",
+    "build:noel": "vite build mon-colis-de-noel",
+    "dev:noel": "vite mon-colis-de-noel",
+    "test:noel": "node tests/noel.mjs"
   },
   "type": "module",
   "private": true,

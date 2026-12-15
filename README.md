@@ -12,6 +12,16 @@ Jeu satirique en français pour navigateur. La campagne se déroule en douze ép
 
 Le circuit complet de six épreuves reste disponible dans chaque ville en partie libre. Les trois parcours de descente, les partitions du bal et les réseaux ferroviaires changent avec la région. La bande-annonce de 30 secondes montre onze épreuves et fait entendre sept répliques. Le lecteur de `bande-annonce.html` permet d’accéder directement aux séquences, par exemple [la descente à 0:10](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#descente) ou [le bal à 0:12](https://retraitesgeantes.vinceflibustier.chatgpt.site/bande-annonce#bal).
 
+## Mon colis de Noël
+
+[Jouer au DLC autonome](https://retraitesgeantes.vinceflibustier.chatgpt.site/mon-colis-de-noel/)
+
+À Noël, la mairie offre à Monique 150 g de foie gras. Elle trouve la portion un peu juste. Après la cinématique de 30 secondes, dirigez Monique avec les flèches, Q et D ou en glissant le doigt. Espace ou le bouton « Aspirer » attirent les provisions. Le foie gras rapporte trois bouchées. À 90 bouchées, la France passe au dessert. Le chronomètre et la meilleure série départagent les parties.
+
+Les modèles, les caméras, les décors et la finale sont générés en 3D dans le navigateur. La qualité se règle dans « Comment jouer » et dans le menu de pause. Les 53 prises en français, dont 40 nouvelles et 13 du bingo, sont enregistrées avec ElevenLabs et incluses dans le jeu. « Radio Noël » permet d’écouter 24 extraits. Les flashs, sondages et déclarations du gouvernement sont des parodies. Les partitions sont générées avec `art/colis_score.py`.
+
+Après `npm ci`, utilisez `npm run dev:noel`, `npm run test:noel` et `npm run build:noel` pour travailler sur cette aventure séparément. La compilation complète `npm run build` inclut également le DLC. Pour le publier seul sur Plesk, copiez le contenu de `dist/mon-colis-de-noel/` dans le dossier public de votre choix et ouvrez son URL avec une barre oblique finale. Le lecteur, les sons et les polices sont autonomes. Aucun identifiant, serveur applicatif ou accès API n’est nécessaire.
+
 ## Doublage ElevenLabs
 
 Les cinq personnages, les trois appels radio et la foule utilisent uniquement des prises ElevenLabs v3 enregistrées en français. Le lecteur du bingo et les scènes de jeu puisent dans la même banque de 125 répliques. La vitesse de lecture des répliques est fixe. En cas de problème réseau, le jeu conserve les sous-titres et réessaie de charger le fichier à la réplique suivante. Il ne fait jamais appel à la synthèse vocale de l’appareil.
