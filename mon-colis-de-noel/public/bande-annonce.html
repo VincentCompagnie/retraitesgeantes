@@ -25,6 +25,9 @@ a:focus-visible,video:focus-visible{outline:3px solid #ffc95e;outline-offset:5px
 .play{background:linear-gradient(#fa3640,#ba041e);font:400 clamp(17px,1.6vw,27px) Anton,Impact,sans-serif;text-transform:uppercase;border:2px solid #ffdc79;border-radius:7px;box-shadow:0 .15em #790520,0 .5em 1em #15040a66;text-shadow:0 2px #810c26;transform:skew(-5deg);padding:.62em 1.6em}
 .play:hover{filter:brightness(1.15)}
 .show{display:grid;grid-template-columns:8fr 3fr;gap:1.75vw}
+.screen{position:relative;min-width:0}
+.loading{position:absolute;inset:auto 0 0;width:100%;padding:1.75em 5% .7em;border:none;border-radius:8px;color:#ffefc0;background:linear-gradient(transparent,#140713 70%);text-align:left;font:clamp(16px,1.44vw,24px) Barlow,system-ui,sans-serif;cursor:pointer}
+progress{display:block;width:100%;height:.35em;accent-color:#ffc435;margin-top:.46em}
 video,.cover img{display:block;width:100%;border-radius:8px;box-shadow:0 14px 40px #09000588;outline:1px solid #ffd37877}
 .cover img{aspect-ratio:2/3}
 video{aspect-ratio:16/9;background:#080407}
@@ -34,7 +37,7 @@ footer a{border-bottom:1px solid #ffcf74c9;padding-bottom:3px}footer a:hover{col
 @media (max-width:760px),(max-aspect-ratio:1/1){
 main{margin:2em auto;width:min(93vw,680px);display:flex;flex-direction:column;align-items:center;gap:1.5em}
 header{display:contents}header div{text-align:center}.play{order:2;font-size:22px}
-.show{display:contents}video{order:1}.cover{order:4;max-width:min(390px,78vw)}footer{order:3;flex-direction:column;padding:0;gap:1em;font-size:17px}
+.show{display:contents}.screen{order:1;width:100%}.cover{order:4;max-width:min(390px,78vw)}footer{order:3;flex-direction:column;padding:0;gap:1em;font-size:17px}
 .actions{gap:1.35em}h1{font-size:clamp(32px,9vw,54px);margin-top:.21em}
 }
 </style>
@@ -46,11 +49,53 @@ header{display:contents}header div{text-align:center}.play{order:2;font-size:22p
 <a class="play" href="./">▶ &nbsp; Jouer gratuitement</a>
 </header>
 <div class="show">
-<video controls playsinline preload="metadata" poster="./film.jpg" aria-label="Bande-annonce officielle de Mon colis de Noël, 30 secondes sous-titrées" src="./mon-colis-de-noel.mp4"><a href="./mon-colis-de-noel.mp4">Voir la bande-annonce</a></video>
+<div class="screen">
+<video controls playsinline preload="metadata" poster="./film.jpg" aria-label="Bande-annonce officielle de Mon colis de Noël, 30 secondes sous-titrées"><a href="./mon-colis-de-noel.mp4">Voir la bande-annonce</a></video>
+<button hidden class="loading">▶ &nbsp; <span>Lire dès la fin du chargement</span><progress max="23936547" value="0" aria-label="Chargement du film"></progress></button>
+</div>
 <a class="cover" href="./affiche-officielle.png" target="_blank" rel="noopener"><img src="./affiche-officielle.png" width="1024" alt="Monique brandit sa conserve de foie gras de 150 g. C’est un échantillon ?"></a>
 </div>
 <footer><div class="actions"><a download href="./mon-colis-de-noel.mp4">↓ &nbsp;Bande-annonce · MP4</a><a href="./affiche-officielle.png" download>↓ &nbsp;Affiche · PNG</a></div>
 <div class="credit">Un jeu satirique de Vincent Flibustier</div></footer>
 </main>
+<script>
+const film=document.querySelector('video')
+const loader=document.querySelector('.loading')
+const src='./mon-colis-de-noel.mp4'
+async function prepare(){
+  // ChatGPT Sites serves the whole file even for byte ranges. Give the
+  // native controls a seekable Blob, keeping the MP4 link as a fallback.
+  if(!location.hostname.endsWith('.chatgpt.site')||!window.fetch){
+    film.src=src
+    return
+  }
+  let playRequested=false
+  const label=loader.querySelector('span')
+  const progress=loader.querySelector('progress')
+  loader.hidden=false
+  loader.onclick=()=>{
+    playRequested=!playRequested
+    label.textContent=playRequested?'Lecture programmée • Toucher pour annuler':'Lire dès la fin du chargement'
+  }
+  try{
+    const response=await fetch(src)
+    if(!response.ok)throw Error('MP4')
+    const chunks=[]
+    if(response.body){
+      const reader=response.body.getReader()
+      for(;;){
+        const {done,value}=await reader.read()
+        if(done)break
+        chunks.push(value)
+        progress.value+=value.byteLength
+      }
+    }else chunks.push(await response.blob())
+    film.src=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}))
+  }catch{film.src=src}
+  loader.hidden=true
+  if(playRequested)film.play().catch(()=>film.focus())
+}
+prepare()
+</script>
 </body>
 </html>
